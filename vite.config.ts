@@ -3,6 +3,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { expandSitePartials } from './src/site/partials';
+import { disableViteClientWsPlugin } from './src/server/viteClientNoWs';
 
 /**
  * Stamps the shared header, footer, pricing and legal fragments into the static marketing
@@ -27,8 +28,10 @@ export default defineConfig(() => {
         host: '0.0.0.0',
         allowedHosts: true as const,
         hmr: false,
+        ws: false as const,
       },
       plugins: [
+        disableViteClientWsPlugin(),
         sitePartials(),
         react(),
         VitePWA({

@@ -918,7 +918,7 @@ async function startServer() {
     // loaded only here. Pages are served by our own routes in both modes (appType: 'custom').
     const { createServer: createViteServer } = await import('vite');
     vite = await createViteServer({
-      server: { middlewareMode: true, hmr: false },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'custom',
     });
   }
