@@ -47,7 +47,7 @@ export const HandoffModal: React.FC<HandoffModalProps> = ({
               Handoff "{publishTargetResult.title}" to Your Own Accounts
             </h3>
             <p className="text-xs text-gray-500 leading-relaxed">
-              Signals Podcast Creator never holds your platform credentials or API keys. Download your files, then open a destination and upload there yourself. Opening a link does not upload or publish anything. The optional checklist is your own note, not verified delivery.
+              Signals Podcast and Music Creator never holds your platform credentials or API keys. Download your files, then open a destination and upload there yourself. Opening a link does not upload or publish anything. The optional checklist is your own note, not verified delivery.
             </p>
           </div>
           <button

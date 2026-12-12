@@ -8,7 +8,7 @@ test.describe('PWA Compliance & API Security Hardening', () => {
     const manifest = await manifestRes.json();
 
     expect(manifest.id).toBe('/');
-    expect(manifest.name).toBe('Signals Podcast Creator');
+    expect(manifest.name).toBe('Signals Podcast and Music Creator');
     expect(manifest.short_name).toBe('Signals');
     expect(manifest.short_name.length).toBeLessThanOrEqual(12);
     expect(manifest.display).toBe('standalone');

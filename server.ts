@@ -13,6 +13,8 @@ import { startCatalog } from './src/server/catalog/factory';
 import { catalogErrorHandler, createCatalogRouter } from './src/server/routes/catalogRoutes';
 import { createPageRenderer } from './src/server/pages';
 import { createNotFoundHandler, createSiteRouter } from './src/server/routes/siteRoutes';
+import { generateBackendText, resolveBackendAiConfig } from './src/server/aiBackend';
+import { createAiProxyRouter } from './src/server/routes/aiProxyRoutes';
 
 loadEnv({ path: '.env.local', quiet: true });
 loadEnv({ quiet: true });
@@ -112,7 +114,7 @@ const apiLimiter = rateLimit({
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
   message: {
-    error: 'Too many requests to Signals Podcast Creator API. Please slow down and try again later.',
+    error: 'Too many requests to Signals Podcast and Music Creator API. Please slow down and try again later.',
     code: 'rate_limited',
   },
 });
@@ -176,6 +178,8 @@ app.use(
   })
 );
 
+app.use(createAiProxyRouter({ originGuard: aiOriginGuard, rateLimiter: aiGenerationLimiter }));
+
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 const VOICE_NAME_PATTERN = /^[A-Za-z0-9_-]{1,40}$/;
@@ -223,18 +227,24 @@ function getErrorMessage(error: unknown): string {
 function resolveServerApiKey(): string | undefined {
   loadEnv({ path: '.env.local', quiet: true });
   loadEnv({ quiet: true });
+  const operatorKey = process.env.AI_API_KEY?.trim();
+  if (operatorKey && operatorKey.startsWith('AIza') && !process.env.AI_BASE_URL?.trim()) {
+    return operatorKey;
+  }
   return process.env.GEMINI_API_KEY || process.env.API_KEY;
 }
 
 function getAiClient() {
   const apiKey = resolveServerApiKey();
-  if (!apiKey) throw new Error('AI is not configured. Set GEMINI_API_KEY on the server to enable generation.');
+  const { timeoutMs } = resolveBackendAiConfig();
+  if (!apiKey) throw new Error('AI is not configured. Set AI_API_KEY / AI_BASE_URL or GEMINI_API_KEY on the server to enable generation.');
   return new GoogleGenAI({
     apiKey,
     httpOptions: {
       headers: {
         'User-Agent': 'aistudio-build',
       },
+      timeout: timeoutMs,
     },
   });
 }
@@ -260,8 +270,9 @@ function detectGenreFromPrompt(promptText: string): SampleGenre {
 }
 
 async function generateTextWithFallback(ai: GoogleGenAI, prompt: string, config?: any) {
+  const { timeoutMs } = resolveBackendAiConfig();
   const modelsToTry = Array.from(
-    new Set([process.env.TEXT_MODEL, MODELS.TEXT_DEFAULT, MODELS.TEXT_FALLBACK].filter(Boolean) as string[])
+    new Set([process.env.AI_DEFAULT_MODEL, process.env.TEXT_MODEL, MODELS.TEXT_DEFAULT, MODELS.TEXT_FALLBACK].filter(Boolean) as string[])
   );
   let lastError: unknown;
   for (const model of modelsToTry) {
@@ -269,7 +280,10 @@ async function generateTextWithFallback(ai: GoogleGenAI, prompt: string, config?
       return await ai.models.generateContent({
         model,
         contents: prompt,
-        ...(config ? { config } : {}),
+        config: {
+          ...(config || {}),
+          httpOptions: { timeout: timeoutMs, ...(config?.httpOptions || {}) },
+        },
       });
     } catch (err: unknown) {
       lastError = err;
@@ -280,7 +294,8 @@ async function generateTextWithFallback(ai: GoogleGenAI, prompt: string, config?
 
 /** Why a placeholder was returned: no provider key on this server, or the provider call failed. */
 function fallbackReason(): GenerationFallback['reason'] {
-  return resolveServerApiKey() ? 'provider_unavailable' : 'not_configured';
+  const backend = resolveBackendAiConfig();
+  return backend.configured ? 'provider_unavailable' : 'not_configured';
 }
 
 async function synthesizeStudioFallbackTrack(
@@ -337,21 +352,51 @@ async function synthesizeStudioFallbackTrack(
 app.post('/api/creative-assistant', aiOriginGuard, aiGenerationLimiter, async (req, res) => {
   const invalid = validateCreativeRequest(req.body);
   if (invalid) return res.status(400).json({ error: invalid, code: 'invalid_input' });
-  if (!resolveServerApiKey()) return res.status(503).json({ error: 'The creative assistant is not connected yet. Configure GEMINI_API_KEY on the server. Your library and original sketches work without it.' });
+  const backend = resolveBackendAiConfig();
+  if (!backend.configured) {
+    return res.status(503).json({
+      error:
+        'The backend creative assistant is not configured yet. Configure an AI API key on the server, or connect Local AI / your own API key in AI Connection settings.',
+    });
+  }
   try {
     const { task, message, history = [], genre = '', audio } = req.body;
-    const parts: any[] = [{ text: `Task: ${task}. Creative direction: ${genre}.\n${message}` }];
-    if (audio) parts.push({ inlineData: { data: audio.data, mimeType: audio.mimeType } });
-    const response = await getAiClient().models.generateContent({
-      model: process.env.CREATIVE_MODEL || MODELS.CREATIVE_DEFAULT,
-      contents: [...history.map((m: any) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.text }] })), { role: 'user', parts }],
-      config: { systemInstruction: CREATIVE_SYSTEM_INSTRUCTION, maxOutputTokens: 2400, httpOptions: { timeout: 60000 } },
+    if (backend.provider === 'gemini') {
+      const parts: any[] = [{ text: `Task: ${task}. Creative direction: ${genre}.\n${message}` }];
+      if (audio) parts.push({ inlineData: { data: audio.data, mimeType: audio.mimeType } });
+      const response = await getAiClient().models.generateContent({
+        model: backend.models.creative,
+        contents: [
+          ...history.map((m: any) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.text }] })),
+          { role: 'user', parts },
+        ],
+        config: {
+          systemInstruction: CREATIVE_SYSTEM_INSTRUCTION,
+          maxOutputTokens: backend.maxOutputTokens,
+          httpOptions: { timeout: backend.timeoutMs },
+        },
+      });
+      if (!response.text?.trim()) {
+        return res.status(502).json({ error: 'The assistant returned no response. Try a shorter or different brief.' });
+      }
+      return res.json({ text: response.text.trim() });
+    }
+
+    const text = await generateBackendText({
+      systemInstruction: CREATIVE_SYSTEM_INSTRUCTION,
+      modelOverride: backend.models.creative,
+      messages: [
+        ...history.map((m: any) => ({
+          role: (m.role === 'assistant' ? 'assistant' : 'user') as 'assistant' | 'user',
+          content: String(m.text || ''),
+        })),
+        { role: 'user', content: `Task: ${task}. Creative direction: ${genre}.\n${message}` },
+      ],
     });
-    if (!response.text?.trim()) return res.status(502).json({ error: 'The assistant returned no response. Try a shorter or different brief.' });
-    res.json({ text: response.text.trim() });
+    res.json({ text });
   } catch (error: unknown) {
     console.warn('Creative assistant warning:', getErrorMessage(error));
-    res.status(502).json({ error: 'The AI service could not complete this request. Check the configured model and provider access, then try again.' });
+    res.status(502).json({ error: 'The AI service could not complete this request. Check the configured model, timeout, and provider access, then try again.' });
   }
 });
 
@@ -369,10 +414,19 @@ app.post('/api/generate-title', aiOriginGuard, aiGenerationLimiter, async (req, 
   const lyricContext = lc.value;
 
   try {
-    const ai = getAiClient();
+    const backend = resolveBackendAiConfig();
     const prompt = `Based on this music prompt: "${musicPrompt}" and these lyrics: "${lyricContext.substring(0, 500)}", generate a catchy, evocative, short song title (3 words max). Return ONLY the title string, no quotes or extra text.`;
-    const response = await generateTextWithFallback(ai, prompt);
-    const cleaned = response.text?.trim().replace(/^["']|["']$/g, '');
+    let rawTitle = '';
+    if (backend.provider === 'gemini') {
+      const ai = getAiClient();
+      const response = await generateTextWithFallback(ai, prompt);
+      rawTitle = response.text?.trim() || '';
+    } else if (backend.configured) {
+      rawTitle = await generateBackendText({
+        messages: [{ role: 'user', content: prompt }],
+      });
+    }
+    const cleaned = rawTitle.trim().replace(/^["']|["']$/g, '');
     if (cleaned) {
       return res.json({ title: cleaned });
     }
@@ -572,7 +626,11 @@ app.post('/api/generate-podcast', aiOriginGuard, aiGenerationLimiter, async (req
   const scheduleTime = stm.value;
 
   try {
-    const ai = getAiClient();
+    const backend = resolveBackendAiConfig();
+    const ai = resolveServerApiKey() ? getAiClient() : null;
+    if (!backend.configured && !ai) {
+      throw new Error('Backend AI is not configured.');
+    }
 
     const scriptPrompt = `You are producing a high-energy, positive, family-safe mini-podcast episode for "${showTitle}".
 Topic: "${episodeTopic}"
@@ -580,7 +638,7 @@ Target Episode Duration: ${targetMinutes} minutes (strictly within the 5 to 10 m
 Host 1: ${hostAName} (Enthusiastic, warm lead host)
 Host 2: ${hostBName} (Insightful, witty co-host)
 
-Follow strict community guidelines: respectful, uplifting, zero profanity, no trademark infringement, and include a brief transparency note at the outro that this show was crafted with Signals Podcast Creator AI tools.
+Follow strict community guidelines: respectful, uplifting, zero profanity, no trademark infringement, and include a brief transparency note at the outro that this show was crafted with Signals Podcast and Music Creator AI tools.
 Return JSON with:
 - episodeTitle: catchy title
 - showNotes: 2-3 sentence summary for Spotify, YouTube, and Amazon Music
@@ -590,41 +648,50 @@ Return JSON with:
     let parsed: any = {};
     let scriptIsPlaceholder = false;
     try {
-      const scriptResponse = await generateTextWithFallback(ai, scriptPrompt, {
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            episodeTitle: { type: Type.STRING },
-            showNotes: { type: Type.STRING },
-            chapters: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  timestamp: { type: Type.STRING },
-                  title: { type: Type.STRING },
-                  summary: { type: Type.STRING },
+      if (backend.provider === 'gemini' && ai) {
+        const scriptResponse = await generateTextWithFallback(ai, scriptPrompt, {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              episodeTitle: { type: Type.STRING },
+              showNotes: { type: Type.STRING },
+              chapters: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    timestamp: { type: Type.STRING },
+                    title: { type: Type.STRING },
+                    summary: { type: Type.STRING },
+                  },
+                  required: ['timestamp', 'title', 'summary'],
                 },
-                required: ['timestamp', 'title', 'summary'],
+              },
+              scriptLines: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    speaker: { type: Type.STRING },
+                    text: { type: Type.STRING },
+                  },
+                  required: ['speaker', 'text'],
+                },
               },
             },
-            scriptLines: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  speaker: { type: Type.STRING },
-                  text: { type: Type.STRING },
-                },
-                required: ['speaker', 'text'],
-              },
-            },
+            required: ['episodeTitle', 'showNotes', 'chapters', 'scriptLines'],
           },
-          required: ['episodeTitle', 'showNotes', 'chapters', 'scriptLines'],
-        },
-      });
-      parsed = JSON.parse(scriptResponse.text || '{}');
+        });
+        parsed = JSON.parse(scriptResponse.text || '{}');
+      } else {
+        const raw = await generateBackendText({
+          jsonMode: true,
+          messages: [{ role: 'user', content: `${scriptPrompt}\nReturn ONLY valid JSON.` }],
+        });
+        const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        parsed = JSON.parse(cleaned || '{}');
+      }
     } catch (error: unknown) {
       console.warn('Podcast script generation fallback triggered:', getErrorMessage(error));
       scriptIsPlaceholder = true;
@@ -639,7 +706,7 @@ Return JSON with:
         scriptLines: [
           { speaker: hostAName, text: `Welcome back to ${showTitle}! Today we are diving into ${episodeTopic}.` },
           { speaker: hostBName, text: `It is such a great topic, and there are so many creative angles to explore today.` },
-          { speaker: hostAName, text: `Thanks for tuning in to this Signals Podcast Creator session!` },
+          { speaker: hostAName, text: `Thanks for tuning in to this Signals Podcast and Music Creator session!` },
         ],
       };
     }
@@ -655,37 +722,39 @@ Return JSON with:
       new Set([process.env.TTS_MODEL, MODELS.TTS_DEFAULT, ...MODELS.TTS_FALLBACKS].filter(Boolean) as string[])
     );
 
-    for (const ttsModel of ttsModels) {
-      try {
-        const ttsResponse = await ai.models.generateContent({
-          model: ttsModel,
-          contents: [{ role: 'user', parts: ttsParts }],
-          config: {
-            responseModalities: ['AUDIO'],
-            speechConfig: {
-              multiSpeakerVoiceConfig: {
-                speakerVoiceConfigs: [
-                  {
-                    speaker: hostAName,
-                    voiceConfig: { prebuiltVoiceConfig: { voiceName: hostAVoice || 'Puck' } },
-                  },
-                  {
-                    speaker: hostBName,
-                    voiceConfig: { prebuiltVoiceConfig: { voiceName: hostBVoice || 'Kore' } },
-                  },
-                ],
+    if (ai) {
+      for (const ttsModel of ttsModels) {
+        try {
+          const ttsResponse = await ai.models.generateContent({
+            model: ttsModel,
+            contents: [{ role: 'user', parts: ttsParts }],
+            config: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                multiSpeakerVoiceConfig: {
+                  speakerVoiceConfigs: [
+                    {
+                      speaker: hostAName,
+                      voiceConfig: { prebuiltVoiceConfig: { voiceName: hostAVoice || 'Puck' } },
+                    },
+                    {
+                      speaker: hostBName,
+                      voiceConfig: { prebuiltVoiceConfig: { voiceName: hostBVoice || 'Kore' } },
+                    },
+                  ],
+                },
               },
             },
-          },
-        });
-        const inline = ttsResponse.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-        if (inline?.data) {
-          audioBase64 = inline.data;
-          mimeType = inline.mimeType || 'audio/wav';
-          break;
+          });
+          const inline = ttsResponse.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+          if (inline?.data) {
+            audioBase64 = inline.data;
+            mimeType = inline.mimeType || 'audio/wav';
+            break;
+          }
+        } catch (ttsErr: unknown) {
+          console.warn(`TTS model (${ttsModel}) unavailable or quota reached (${getErrorMessage(ttsErr)}), trying next...`);
         }
-      } catch (ttsErr: unknown) {
-        console.warn(`TTS model (${ttsModel}) unavailable or quota reached (${getErrorMessage(ttsErr)}), trying next...`);
       }
     }
 
@@ -755,7 +824,11 @@ app.post('/api/generate-commercial', aiOriginGuard, aiGenerationLimiter, async (
   const voiceName = vn.value;
 
   try {
-    const ai = getAiClient();
+    const backend = resolveBackendAiConfig();
+    const ai = resolveServerApiKey() ? getAiClient() : null;
+    if (!backend.configured && !ai) {
+      throw new Error('Backend AI is not configured.');
+    }
 
     const adPrompt = `You are an award-winning radio & broadcast advertising creative director.
 Craft an authentic, high-craft ${spotLength} radio & audio commercial for:
@@ -781,40 +854,49 @@ Return JSON with:
     let parsed: any = {};
     let copyIsPlaceholder = false;
     try {
-      const copyResponse = await generateTextWithFallback(ai, adPrompt, {
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            campaignTitle: { type: Type.STRING },
-            tagline: { type: Type.STRING },
-            voiceoverScript: { type: Type.STRING },
-            sonicDirection: { type: Type.STRING },
-            storyboardFrames: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  timeRange: { type: Type.STRING },
-                  visual: { type: Type.STRING },
-                  audioCue: { type: Type.STRING },
+      if (backend.provider === 'gemini' && ai) {
+        const copyResponse = await generateTextWithFallback(ai, adPrompt, {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              campaignTitle: { type: Type.STRING },
+              tagline: { type: Type.STRING },
+              voiceoverScript: { type: Type.STRING },
+              sonicDirection: { type: Type.STRING },
+              storyboardFrames: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    timeRange: { type: Type.STRING },
+                    visual: { type: Type.STRING },
+                    audioCue: { type: Type.STRING },
+                  },
+                  required: ['timeRange', 'visual', 'audioCue'],
                 },
-                required: ['timeRange', 'visual', 'audioCue'],
               },
+              complianceNotes: { type: Type.STRING },
             },
-            complianceNotes: { type: Type.STRING },
+            required: [
+              'campaignTitle',
+              'tagline',
+              'voiceoverScript',
+              'sonicDirection',
+              'storyboardFrames',
+              'complianceNotes',
+            ],
           },
-          required: [
-            'campaignTitle',
-            'tagline',
-            'voiceoverScript',
-            'sonicDirection',
-            'storyboardFrames',
-            'complianceNotes',
-          ],
-        },
-      });
-      parsed = JSON.parse(copyResponse.text || '{}');
+        });
+        parsed = JSON.parse(copyResponse.text || '{}');
+      } else {
+        const raw = await generateBackendText({
+          jsonMode: true,
+          messages: [{ role: 'user', content: `${adPrompt}\nReturn ONLY valid JSON.` }],
+        });
+        const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        parsed = JSON.parse(cleaned || '{}');
+      }
     } catch (error: unknown) {
       console.warn('Commercial copy generation fallback triggered:', getErrorMessage(error));
       copyIsPlaceholder = true;
@@ -838,37 +920,39 @@ Return JSON with:
       new Set([process.env.TTS_MODEL, MODELS.TTS_DEFAULT, ...MODELS.TTS_FALLBACKS].filter(Boolean) as string[])
     );
 
-    for (const ttsModel of ttsModels) {
-      try {
-        const ttsResponse = await ai.models.generateContent({
-          model: ttsModel,
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                {
-                  text: parsed.voiceoverScript || `${brandName}. ${productOrService}. ${callToAction}`,
+    if (ai) {
+      for (const ttsModel of ttsModels) {
+        try {
+          const ttsResponse = await ai.models.generateContent({
+            model: ttsModel,
+            contents: [
+              {
+                role: 'user',
+                parts: [
+                  {
+                    text: parsed.voiceoverScript || `${brandName}. ${productOrService}. ${callToAction}`,
+                  },
+                ],
+              },
+            ],
+            config: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName: voiceName || 'Fenrir' },
                 },
-              ],
-            },
-          ],
-          config: {
-            responseModalities: ['AUDIO'],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: { voiceName: voiceName || 'Fenrir' },
               },
             },
-          },
-        });
-        const inline = ttsResponse.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-        if (inline?.data) {
-          audioBase64 = inline.data;
-          mimeType = inline.mimeType || 'audio/wav';
-          break;
+          });
+          const inline = ttsResponse.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+          if (inline?.data) {
+            audioBase64 = inline.data;
+            mimeType = inline.mimeType || 'audio/wav';
+            break;
+          }
+        } catch (ttsErr: unknown) {
+          console.warn(`Commercial TTS (${ttsModel}) unavailable or quota reached (${getErrorMessage(ttsErr)}), trying next...`);
         }
-      } catch (ttsErr: unknown) {
-        console.warn(`Commercial TTS (${ttsModel}) unavailable or quota reached (${getErrorMessage(ttsErr)}), trying next...`);
       }
     }
 
@@ -936,11 +1020,11 @@ async function startServer() {
   app.use(createNotFoundHandler(renderer));
 
   const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Signals Podcast Creator server listening on 0.0.0.0:${PORT} (${process.env.NODE_ENV || 'development'} mode)`);
+    console.log(`Signals Podcast and Music Creator server listening on 0.0.0.0:${PORT} (${process.env.NODE_ENV || 'development'} mode)`);
   });
 
   const shutdown = (signal: string) => {
-    console.log(`Received ${signal}. Shutting down Signals Podcast Creator gracefully...`);
+    console.log(`Received ${signal}. Shutting down Signals Podcast and Music Creator gracefully...`);
     server.close(() => {
       console.log('HTTP server closed.');
       process.exit(0);

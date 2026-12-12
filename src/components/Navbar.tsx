@@ -1,15 +1,17 @@
 import React from 'react';
-import { AudioLines, Music2, Mic, Megaphone, Sparkles } from 'lucide-react';
+import { AudioLines, Cpu, Music2, Mic, Megaphone, Sparkles } from 'lucide-react';
 import { StudioTab } from '../../types';
 import { Icons } from '../../constants';
 import { CatalogStatus, ListenPreviewNote } from './CatalogStatus';
 import { PWAInstallButton } from './PWAInstallButton';
+import { describeActiveAiConnection, useAiConnection } from '../utils/aiProvider';
 
 interface NavbarProps {
   activeTab: StudioTab;
   setActiveTab: (tab: StudioTab) => void;
   isCreate: boolean;
   onOpenStandards: () => void;
+  onOpenAiConnection: () => void;
   creatorHandle: string;
   setCreatorHandle: (handle: string) => void;
   isEditingHandle: boolean;
@@ -28,6 +30,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   setActiveTab,
   isCreate,
   onOpenStandards,
+  onOpenAiConnection,
   creatorHandle,
   setCreatorHandle,
   isEditingHandle,
@@ -40,6 +43,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   communityNotice,
   setCommunityNotice,
 }) => {
+  const aiConnection = useAiConnection();
+  const aiSummary = describeActiveAiConnection(aiConnection);
+
   return (
     <>
       {/* Top Navigation Bar — Strict 3-Zone Contract */}
@@ -53,13 +59,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           }}
           className="studio-wordmark"
         >
-          <AudioLines size={36} strokeWidth={2.3} aria-hidden="true" />Signals Podcast Creator
+          <AudioLines size={36} strokeWidth={2.3} aria-hidden="true" />Signals Podcast and Music Creator
         </a>
 
         <nav aria-label="Main navigation" className="order-3 w-full sm:order-none sm:w-auto flex flex-wrap gap-2 text-sm">
           {[
             { label: 'Create', tab: 'bands', active: isCreate },
-            { label: 'My Library', tab: 'library', active: activeTab === 'library' },
+            { label: 'Showcase / Library', tab: 'library', active: activeTab === 'library' },
             { label: 'Listen', tab: 'listen', active: !isCreate && activeTab !== 'library' },
           ].map((item) => (
             <button
@@ -75,18 +81,19 @@ export const Navbar: React.FC<NavbarProps> = ({
           ))}
         </nav>
 
-        {/* Zone 3: Primary actions + PWA install */}
+        {/* Zone 3: Primary actions + AI Connection + PWA install */}
         <div className="studio-header-actions flex items-center gap-2 shrink-0">
           <PWAInstallButton variant="light" />
-          <a
-            href="/showcase"
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="nav-open-showcase"
-            className="px-3 py-2 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors whitespace-nowrap"
+          <button
+            type="button"
+            onClick={onOpenAiConnection}
+            data-testid="nav-ai-connection"
+            title="Configure Local AI (LM Studio / Ollama), Your Own API Key, or Server AI"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap"
           >
-            Showcase ↗
-          </a>
+            <Cpu size={14} aria-hidden="true" />
+            <span>{aiSummary.shortLabel}</span>
+          </button>
           <button
             onClick={onOpenStandards}
             className="px-4 py-2 text-xs font-semibold text-white bg-zinc-950 rounded-xl hover:bg-zinc-900 transition-colors whitespace-nowrap shrink-0"
@@ -213,13 +220,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div role="status" className="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-4 text-sm text-emerald-950">
             <span>{communityNotice}</span>
             <div className="flex items-center gap-2 shrink-0">
-              {activeTab !== 'listen' && (
+              {activeTab !== 'library' && (
                 <button
                   type="button"
-                  onClick={() => setActiveTab('listen')}
+                  onClick={() => setActiveTab('library')}
                   className="px-3 py-1 text-xs font-bold bg-gray-900 text-white rounded-lg"
                 >
-                  Open Listen Showcase ↗
+                  Open Showcase / Library ↗
                 </button>
               )}
               <button

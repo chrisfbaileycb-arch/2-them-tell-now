@@ -4,8 +4,11 @@ import {
   Check,
   Disc3,
   ExternalLink,
+  FolderHeart,
+  Globe,
   Headphones,
   Heart,
+  Lock,
   Mic,
   Music2,
   Pause,
@@ -24,6 +27,20 @@ import { PRAISE_BADGES } from '../types/distribution';
 import { createUniqueSongArtworkSvg } from '../../constants';
 import { ReportButton } from '../components/ReportButton';
 import { PWAInstallButton, OfflineIndicator } from '../components/PWAInstallButton';
+import {
+  type LibraryTrack,
+  commitSyncPatch,
+  loadLibrary,
+  saveTrack,
+  syncTrackToCatalog,
+} from '../utils/libraryStore';
+import {
+  type LibraryVisibilityFilter,
+  applyVisibilityChange,
+  countLibraryVisibility,
+  describeVisibility,
+  filterLibraryTracks,
+} from '../utils/libraryVisibility';
 
 export interface ShowcaseAppProps {
   apiBase?: string;
@@ -119,8 +136,8 @@ export async function shareTrackWithFallback(
   const url = buildTrackShareUrl(apiBase, item.id);
   const kindLabel = item.kind === 'podcast' ? 'podcast episode' : 'song';
   const shareData: ShareData = {
-    title: `${item.title} by ${item.creatorHandle} · Signals Podcast Creator`,
-    text: `Listen to "${item.title}" (${item.genre} ${kindLabel}) by ${item.creatorHandle} on Signals Podcast Creator.`,
+    title: `${item.title} by ${item.creatorHandle} · Signals Podcast and Music Creator`,
+    text: `Listen to "${item.title}" (${item.genre} ${kindLabel}) by ${item.creatorHandle} on Signals Podcast and Music Creator.`,
     url,
   };
 
@@ -147,9 +164,12 @@ export const ShowcaseApp: React.FC<ShowcaseAppProps> = ({ apiBase: propBase }) =
   const apiBase = useMemo(() => resolveApiBase(propBase), [propBase]);
   const [creations, setCreations] = useState<PublicCreation[]>([]);
   const [shows, setShows] = useState<PublicShow[]>([]);
+  const [savedLibrary, setSavedLibrary] = useState<LibraryTrack[]>([]);
+  const [libraryFilter, setLibraryFilter] = useState<LibraryVisibilityFilter>('all');
+  const [libraryNotice, setLibraryNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<'music' | 'podcasts' | 'shows'>('music');
+  const [tab, setTab] = useState<'library' | 'music' | 'podcasts' | 'shows'>('music');
   const [search, setSearch] = useState('');
   const [selectedGenre, setSelectedGenre] = useState('All');
 
@@ -161,6 +181,24 @@ export const ShowcaseApp: React.FC<ShowcaseAppProps> = ({ apiBase: propBase }) =
   const [muted, setMuted] = useState(false);
   const [playerShareFeedback, setPlayerShareFeedback] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const localAudioUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadLibrary()
+      .then((list) => {
+        if (!cancelled) {
+          setSavedLibrary([...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      if (localAudioUrlRef.current) {
+        URL.revokeObjectURL(localAudioUrlRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -219,6 +257,10 @@ export const ShowcaseApp: React.FC<ShowcaseAppProps> = ({ apiBase: propBase }) =
       }
       return;
     }
+    if (localAudioUrlRef.current) {
+      URL.revokeObjectURL(localAudioUrlRef.current);
+      localAudioUrlRef.current = null;
+    }
     setActiveItem(item);
     setCurrentTime(0);
     setIsPlaying(true);
@@ -227,6 +269,90 @@ export const ShowcaseApp: React.FC<ShowcaseAppProps> = ({ apiBase: propBase }) =
       audioRef.current.play().catch(() => undefined);
     }
   };
+
+  const playLibraryTrack = (track: LibraryTrack) => {
+    const id = `local-${track.id}`;
+    if (activeItem?.id === id && audioRef.current) {
+      if (isPlaying) {
+        audioRef.current.pause();
+        setIsPlaying(false);
+      } else {
+        audioRef.current.play().catch(() => undefined);
+        setIsPlaying(true);
+      }
+      return;
+    }
+    if (localAudioUrlRef.current) {
+      URL.revokeObjectURL(localAudioUrlRef.current);
+    }
+    const url = URL.createObjectURL(track.audio);
+    localAudioUrlRef.current = url;
+    setActiveItem({
+      id,
+      title: track.title,
+      genre: track.genre,
+      lyrics: track.lyrics,
+      creatorHandle: track.owner,
+      kind: track.kind === 'podcast' ? 'podcast' : 'music',
+      provenance: track.provenance ?? 'AI-Generated Material',
+      createdAt: track.createdAt,
+      updatedAt: track.createdAt,
+      isPublished: track.visibility === 'public',
+      remixPermitted: track.remixAllowed,
+      audioUrl: url,
+      waveformJson: null,
+      remixOfId: null,
+      remixOf: null,
+      durationLabel: null,
+      vocalArrangement: null,
+      narratorInfo: null,
+      rootId: null,
+      remixDepth: 0,
+      revokedAt: null,
+      revokedBecause: null,
+    });
+    setCurrentTime(0);
+    setIsPlaying(true);
+    if (audioRef.current) {
+      audioRef.current.src = url;
+      audioRef.current.play().catch(() => undefined);
+    }
+  };
+
+  const toggleSavedVisibility = async (
+    track: LibraryTrack,
+    nextVisibility: 'private' | 'public',
+  ) => {
+    if (track.visibility === nextVisibility) return;
+    const updated = applyVisibilityChange(track, nextVisibility);
+    await saveTrack(updated);
+    setSavedLibrary((prev) =>
+      prev.map((item) => (item.id === updated.id ? updated : item)),
+    );
+    setLibraryNotice(describeVisibility(nextVisibility).notice);
+    const patch = await syncTrackToCatalog(updated).catch(() => null);
+    if (patch) {
+      const merged = await commitSyncPatch(updated.id, patch).catch(() => null);
+      if (merged) {
+        setSavedLibrary((prev) =>
+          prev.map((item) => (item.id === merged.id ? merged : item)),
+        );
+      }
+    }
+  };
+
+  const libraryCounts = useMemo(
+    () => countLibraryVisibility(savedLibrary),
+    [savedLibrary],
+  );
+  const visibleLibrary = useMemo(
+    () =>
+      filterLibraryTracks(savedLibrary, {
+        visibilityFilter: libraryFilter,
+        categoryFilter: 'All',
+      }),
+    [savedLibrary, libraryFilter],
+  );
 
   const handleTimeUpdate = () => {
     if (audioRef.current) {
@@ -304,12 +430,12 @@ export const ShowcaseApp: React.FC<ShowcaseAppProps> = ({ apiBase: propBase }) =
             </div>
             <div>
               <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-                <span>Signals Podcast Creator</span>
+                <span>Signals Podcast and Music Creator</span>
                 <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                  Showcase
+                  Showcase / Library
                 </span>
               </h1>
-              <p className="text-xs text-slate-400">Streamed from CDN edge &amp; durable catalog</p>
+              <p className="text-xs text-slate-400">Private library &amp; public showcase in one place</p>
             </div>
           </div>
 
@@ -333,20 +459,20 @@ export const ShowcaseApp: React.FC<ShowcaseAppProps> = ({ apiBase: propBase }) =
         <section className="space-y-3">
           <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-purple-400">
             <Sparkles size={14} />
-            <span>Public Listening Experience</span>
+            <span>Private Library &amp; Public Showcase</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-            Community Audio &amp; Podcasts
+            Showcase / Library
           </h2>
           <p className="text-sm text-slate-400 max-w-2xl leading-relaxed">
-            Listen to published community music creations and syndicated podcast episodes. Audio streams through high-speed
-            CDN storage with audio range scrubbing, parent project remix attribution, and creator praise.
+            Save your own music and podcasts privately, switch any piece to Public whenever you want to feature it on the
+            showcase, or listen to public community tracks and RSS feeds.
           </p>
         </section>
 
         {/* View Switcher Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
-          <div role="tablist" aria-label="Showcase categories" className="flex items-center gap-2 bg-slate-950 p-1.5 rounded-2xl border border-slate-800">
+          <div role="tablist" aria-label="Showcase / Library categories" className="flex flex-wrap items-center gap-2 bg-slate-950 p-1.5 rounded-2xl border border-slate-800">
             <button
               role="tab"
               aria-selected={tab === 'music'}
@@ -356,7 +482,7 @@ export const ShowcaseApp: React.FC<ShowcaseAppProps> = ({ apiBase: propBase }) =
               }`}
             >
               <Music2 className="w-4 h-4" />
-              <span>Music Tracks ({musicItems.length})</span>
+              <span>Public Music ({musicItems.length})</span>
             </button>
             <button
               role="tab"
@@ -367,7 +493,19 @@ export const ShowcaseApp: React.FC<ShowcaseAppProps> = ({ apiBase: propBase }) =
               }`}
             >
               <Mic className="w-4 h-4" />
-              <span>Podcasts ({podcastItems.length})</span>
+              <span>Public Podcasts ({podcastItems.length})</span>
+            </button>
+            <button
+              role="tab"
+              data-testid="showcase-my-library-tab"
+              aria-selected={tab === 'library'}
+              onClick={() => setTab('library')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 ${
+                tab === 'library' ? 'bg-purple-600 text-white shadow' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <FolderHeart className="w-4 h-4" />
+              <span>My Library ({libraryCounts.total})</span>
             </button>
             {shows.length > 0 && (
               <button
@@ -385,7 +523,7 @@ export const ShowcaseApp: React.FC<ShowcaseAppProps> = ({ apiBase: propBase }) =
           </div>
 
           {/* Search & Genre Filter */}
-          {tab !== 'shows' && (
+          {tab !== 'shows' && tab !== 'library' && (
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -475,13 +613,151 @@ export const ShowcaseApp: React.FC<ShowcaseAppProps> = ({ apiBase: propBase }) =
           </section>
         )}
 
-        {!loading && !error && tab !== 'shows' && (
+        {tab === 'library' && (
+          <section className="space-y-5" data-testid="showcase-library-panel">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {(
+                  [
+                    { id: 'all', label: `All Saved (${libraryCounts.total})` },
+                    { id: 'private', label: `Private (${libraryCounts.privateCount})` },
+                    { id: 'public', label: `Public (${libraryCounts.publicCount})` },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={libraryFilter === item.id}
+                    onClick={() => setLibraryFilter(item.id)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 ${
+                      libraryFilter === item.id
+                        ? 'bg-purple-600 text-white border-purple-500'
+                        : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-700'
+                    }`}
+                  >
+                    {item.id === 'private' ? (
+                      <Lock className="w-3.5 h-3.5" />
+                    ) : item.id === 'public' ? (
+                      <Globe className="w-3.5 h-3.5" />
+                    ) : null}
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+              </div>
+              <a
+                href={`${apiBase}/studio#library`}
+                className="text-xs font-semibold text-purple-300 hover:text-purple-200 inline-flex items-center gap-1"
+              >
+                <span>Manage &amp; import in Studio</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+
+            {libraryNotice && (
+              <p role="status" className="text-xs text-emerald-300 bg-emerald-950/50 border border-emerald-800/60 px-4 py-2.5 rounded-xl">
+                {libraryNotice}
+              </p>
+            )}
+
+            {visibleLibrary.length === 0 ? (
+              <div className="py-16 text-center text-slate-400 space-y-2 border border-slate-800 rounded-3xl bg-slate-950/60">
+                <FolderHeart className="w-10 h-10 mx-auto text-slate-600" />
+                <p className="text-sm font-medium text-slate-200">No saved items in this view yet.</p>
+                <p className="text-xs text-slate-400">
+                  Save songs or podcasts in the Studio to store them privately here, or toggle them Public for the Showcase.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {visibleLibrary.map((track) => {
+                  const isTrackActive = activeItem?.id === `local-${track.id}`;
+                  const isTrackPlaying = isTrackActive && isPlaying;
+                  const vis = describeVisibility(track.visibility);
+                  return (
+                    <article
+                      key={track.id}
+                      className={`rounded-3xl bg-slate-950 border p-5 flex flex-col justify-between gap-4 ${
+                        isTrackActive ? 'border-purple-500' : 'border-slate-800'
+                      }`}
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-mono text-purple-400">{track.owner}</span>
+                          <span
+                            className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                              track.visibility === 'public'
+                                ? 'bg-emerald-950/70 text-emerald-300 border-emerald-700/60'
+                                : 'bg-slate-900 text-slate-300 border-slate-700'
+                            }`}
+                          >
+                            {track.visibility === 'public' ? (
+                              <Globe className="w-3 h-3" />
+                            ) : (
+                              <Lock className="w-3 h-3" />
+                            )}
+                            <span>{vis.label}</span>
+                          </span>
+                        </div>
+                        <h4 className="text-base font-bold text-white line-clamp-1">{track.title}</h4>
+                        <p className="text-xs text-slate-400">
+                          {track.genre} · {track.kind}
+                        </p>
+                      </div>
+
+                      <div className="space-y-3 pt-2 border-t border-slate-800/80">
+                        <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-900 p-1">
+                          <button
+                            type="button"
+                            aria-pressed={track.visibility === 'private'}
+                            onClick={() => void toggleSavedVisibility(track, 'private')}
+                            className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
+                              track.visibility === 'private'
+                                ? 'bg-slate-700 text-white'
+                                : 'text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            <Lock className="w-3.5 h-3.5" />
+                            <span>Private</span>
+                          </button>
+                          <button
+                            type="button"
+                            aria-pressed={track.visibility === 'public'}
+                            onClick={() => void toggleSavedVisibility(track, 'public')}
+                            className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
+                              track.visibility === 'public'
+                                ? 'bg-emerald-600 text-white'
+                                : 'text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            <Globe className="w-3.5 h-3.5" />
+                            <span>Public</span>
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => playLibraryTrack(track)}
+                          className="w-full py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                        >
+                          {isTrackPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                          <span>{isTrackPlaying ? 'Pause' : 'Play'}</span>
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {!loading && !error && tab !== 'shows' && tab !== 'library' && (
           <section className="space-y-4">
             {filteredItems.length === 0 ? (
               <div data-testid="showcase-empty" className="py-16 text-center text-slate-500 space-y-2">
                 <Disc3 className="w-10 h-10 mx-auto text-slate-600" />
                 <p className="text-sm font-medium">No published {tab === 'podcasts' ? 'podcasts' : 'music tracks'} found.</p>
-                <p className="text-xs">Publish creations in Signals Podcast Creator to feature them in the public showcase.</p>
+                <p className="text-xs">Save creations in Showcase / Library and toggle them to Public to feature them here.</p>
               </div>
             ) : (
               <div data-testid="showcase-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -542,34 +818,36 @@ export const ShowcaseApp: React.FC<ShowcaseAppProps> = ({ apiBase: propBase }) =
             </div>
 
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                data-testid="player-share-button"
-                onClick={async () => {
-                  const outcome = await shareTrackWithFallback(activeItem, apiBase);
-                  if (outcome === 'shared') {
-                    setPlayerShareFeedback('Shared!');
-                    setTimeout(() => setPlayerShareFeedback(null), 2500);
-                  } else if (outcome === 'copied') {
-                    setPlayerShareFeedback('Link copied!');
-                    setTimeout(() => setPlayerShareFeedback(null), 2500);
-                  }
-                }}
-                aria-label={`Share ${activeItem.title}`}
-                className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-slate-300 hover:text-purple-300 flex items-center gap-1.5 transition-colors"
-              >
-                {playerShareFeedback ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    <span className="text-emerald-400">{playerShareFeedback}</span>
-                  </>
-                ) : (
-                  <>
-                    <Share2 className="w-3.5 h-3.5" />
-                    <span>Share</span>
-                  </>
-                )}
-              </button>
+              {!activeItem.id.startsWith('local-') && (
+                <button
+                  type="button"
+                  data-testid="player-share-button"
+                  onClick={async () => {
+                    const outcome = await shareTrackWithFallback(activeItem, apiBase);
+                    if (outcome === 'shared') {
+                      setPlayerShareFeedback('Shared!');
+                      setTimeout(() => setPlayerShareFeedback(null), 2500);
+                    } else if (outcome === 'copied') {
+                      setPlayerShareFeedback('Link copied!');
+                      setTimeout(() => setPlayerShareFeedback(null), 2500);
+                    }
+                  }}
+                  aria-label={`Share ${activeItem.title}`}
+                  className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-slate-300 hover:text-purple-300 flex items-center gap-1.5 transition-colors"
+                >
+                  {playerShareFeedback ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      <span className="text-emerald-400">{playerShareFeedback}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Share2 className="w-3.5 h-3.5" />
+                      <span>Share</span>
+                    </>
+                  )}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {

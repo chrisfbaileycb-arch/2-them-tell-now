@@ -6,7 +6,7 @@ import { expandSitePartials } from './src/site/partials';
 import { disableViteClientWsPlugin } from './src/server/viteClientNoWs';
 
 /**
- * Stamps the shared header, footer, pricing and legal fragments into the static marketing
+ * Stamps the shared header, footer and legal fragments into the static marketing
  * pages. Runs before Vite's own HTML processing, so injected tags are bundled like any other.
  */
 function sitePartials(): Plugin {
@@ -46,7 +46,7 @@ export default defineConfig(() => {
           ],
           manifest: {
             id: '/',
-            name: 'Signals Podcast Creator',
+            name: 'Signals Podcast and Music Creator',
             short_name: 'Signals',
             description:
               'A trend-setting social creation studio for building custom radio stations, multi-singer band tracks, scheduled mini-podcasts, craft commercials, and seasonal holiday hits.',
@@ -86,10 +86,10 @@ export default defineConfig(() => {
                 icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
               },
               {
-                name: 'Community Showcase',
-                short_name: 'Showcase',
-                description: 'Listen to published tracks and podcasts',
-                url: '/showcase',
+                name: 'Showcase / Library',
+                short_name: 'Library',
+                description: 'Save your work privately or publish to the Showcase',
+                url: '/studio#library',
                 icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
               },
             ],
@@ -144,10 +144,8 @@ export default defineConfig(() => {
           input: {
             // Marketing and legal pages (static HTML, small script).
             main: page('index.html'),
-            pricing: page('pricing.html'),
             terms: page('terms.html'),
             privacy: page('privacy.html'),
-            refunds: page('refunds.html'),
             share: page('share.html'),
             notFound: page('404.html'),
             // Applications.

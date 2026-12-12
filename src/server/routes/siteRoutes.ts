@@ -26,13 +26,6 @@ const PAGES: StaticPage[] = [
     description: SITE.description,
   },
   {
-    path: '/pricing',
-    file: 'pricing.html',
-    title: `Pricing · ${SITE.name}`,
-    description:
-      'Membership plans with monthly credits for songs, podcasts and radio spots. Start free. Preview pricing: paid plans are not on sale yet.',
-  },
-  {
     path: '/terms',
     file: 'terms.html',
     title: `Terms of use · ${SITE.name}`,
@@ -43,12 +36,6 @@ const PAGES: StaticPage[] = [
     file: 'privacy.html',
     title: `Privacy · ${SITE.name}`,
     description: `What ${SITE.name} stores, what stays in your browser, and the choices you have.`,
-  },
-  {
-    path: '/refunds',
-    file: 'refunds.html',
-    title: `Refunds and cancelling · ${SITE.name}`,
-    description: `How cancelling and refunds will work for ${SITE.name} paid plans.`,
   },
 ];
 

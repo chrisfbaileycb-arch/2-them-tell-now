@@ -21,7 +21,7 @@ export const StandardsModal: React.FC<StandardsModalProps> = ({ isOpen, onClose 
         <div className="flex items-start justify-between gap-4">
           <div>
             <h3 className="text-2xl font-extrabold text-gray-900">
-              Signals Podcast Creator Charter: Artist Respect, Safety & Standards
+              Signals Podcast and Music Creator Charter: Artist Respect, Safety & Standards
             </h3>
             <p className="text-xs text-gray-500 mt-1">
               Built for joyful creation, honest labeling, and community kindness.
@@ -61,7 +61,7 @@ export const StandardsModal: React.FC<StandardsModalProps> = ({ isOpen, onClose 
               3. Duration targets & optional release planning
             </h4>
             <p>
-              Songs, jingles, and podcast lengths are generation targets. Check the finished audio before export. Release plans in the studio are notes only. With the community service connected, My Library can publish a real RSS feed and publish podcast episodes on a weekly schedule; this app never uploads to Spotify, Apple, YouTube or any other directory for you, so you submit the feed URL yourself.
+              Songs, jingles, and podcast lengths are generation targets. Check the finished audio before export. Release plans in the studio are notes only. With the community service connected, Showcase / Library can publish a real RSS feed and publish podcast episodes on a weekly schedule; this app never uploads to Spotify, Apple, YouTube or any other directory for you, so you submit the feed URL yourself.
             </p>
           </div>
 
@@ -80,8 +80,6 @@ export const StandardsModal: React.FC<StandardsModalProps> = ({ isOpen, onClose 
             <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-600 hover:underline">Terms of use</a>
             <span aria-hidden="true"> · </span>
             <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-600 hover:underline">Privacy</a>
-            <span aria-hidden="true"> · </span>
-            <a href="/pricing" target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-600 hover:underline">Pricing</a>
           </p>
           <button
             onClick={onClose}

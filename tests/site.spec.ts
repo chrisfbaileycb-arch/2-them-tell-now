@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 
 /**
- * The public site: landing, pricing, legal drafts, per-track share pages and crawler files.
+ * The public site: landing, legal drafts, per-track share pages and crawler files.
  * The studio itself lives at /studio and is covered by the other specs.
  */
 
@@ -75,7 +75,7 @@ test.describe('public site', () => {
     expect(html).toContain(`<meta property="og:image" content="${ORIGIN}/images/og-default.jpg">`);
     expect(html).toContain('<meta name="twitter:card" content="summary_large_image">');
     // The message is in the HTML itself, not painted in by a script.
-    expect(html).toMatch(/<h1><em>Signals<\/em> Podcast Creator\.<\/h1>/);
+    expect(html).toMatch(/<h1><em>Signals<\/em> Podcast and Music Creator\.<\/h1>/);
 
     const image = await request.get('/images/og-default.jpg');
     expect(image.status()).toBe(200);
@@ -83,9 +83,10 @@ test.describe('public site', () => {
     expect((await request.get('/favicon.svg')).status()).toBe(200);
 
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Signals Podcast Creator.');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Signals Podcast and Music Creator.');
     await expect(page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Open the studio' })).toHaveAttribute('href', '/studio');
-    await expect(page.locator('.plan-mini')).toHaveCount(4);
+    await expect(page.locator('.plan-mini')).toHaveCount(0);
+    await expect(page.locator('#pricing')).toHaveCount(0);
     await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Terms of use' })).toHaveAttribute('href', '/terms');
   });
 
@@ -100,34 +101,18 @@ test.describe('public site', () => {
   test('studio links from before the move still open the studio', async ({ page }) => {
     await page.goto('/#library');
     await expect(page).toHaveURL(/\/studio#library$/);
-    await expect(page.getByRole('heading', { name: 'Your library, your way.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Showcase / Library' })).toBeVisible();
   });
 
-  test('pricing presents the planned plans as a preview, with monthly and yearly views', async ({ page }) => {
-    await page.goto('/pricing');
-    await expect(page.locator('.notice').first()).toContainText('Paid plans are not on sale yet');
-    await expect(page.locator('.plan')).toHaveCount(4);
-
-    const creator = page.locator('.plan[data-plan="creator"]');
-    await expect(creator.locator('.plan-amount')).toHaveText('$12');
-    await expect(creator.locator('.plan-credits')).toContainText('80 credits');
-    await page.getByRole('button', { name: /Yearly/ }).click();
-    await expect(creator.locator('.plan-amount')).toHaveText('$9');
-    await expect(creator.locator('.plan-billing')).toHaveText('$108 billed yearly, save 25%');
-    await page.getByRole('button', { name: 'Monthly' }).click();
-    await expect(creator.locator('.plan-amount')).toHaveText('$12');
-
-    // Only the free plan can be started; nothing paid is purchasable yet.
-    await expect(page.locator('.plan[data-plan="free"]').getByRole('link', { name: 'Start free' })).toHaveAttribute('href', '/studio');
-    await expect(page.locator('.plan .btn-disabled')).toHaveCount(3);
-    await expect(page.locator('.credit-table tbody tr')).toHaveCount(6);
+  test('pricing route is removed and returns 404', async ({ request }) => {
+    expect((await request.get('/pricing')).status()).toBe(404);
+    expect((await request.get('/pricing.html')).status()).toBe(404);
   });
 
   test('legal pages are published as clearly labelled drafts', async ({ request }) => {
     for (const [path, heading] of [
       ['/terms', 'Terms of use'],
       ['/privacy', 'Privacy'],
-      ['/refunds', 'Refunds and cancelling'],
     ]) {
       const res = await request.get(path);
       expect(res.status(), path).toBe(200);
@@ -194,7 +179,7 @@ test.describe('public site', () => {
 
     const sitemap = await (await request.get('/sitemap.xml')).text();
     expect(sitemap).toContain(`<loc>${ORIGIN}/</loc>`);
-    expect(sitemap).toContain(`<loc>${ORIGIN}/pricing</loc>`);
+    expect(sitemap).not.toContain(`/pricing</loc>`);
     expect(sitemap).toContain(`<loc>${ORIGIN}/s/${track.id}</loc>`);
 
     const missing = await request.get('/definitely-not-a-page');
@@ -206,9 +191,9 @@ test.describe('public site', () => {
     expect((await api.json()).code).toBe('not_found');
 
     // Page templates are never served raw: .html addresses redirect to the clean route or 404.
-    const alias = await request.get('/pricing.html', { maxRedirects: 0 });
+    const alias = await request.get('/terms.html', { maxRedirects: 0 });
     expect(alias.status()).toBe(301);
-    expect(alias.headers()['location']).toBe('/pricing');
+    expect(alias.headers()['location']).toBe('/terms');
     expect((await request.get('/share.html')).status()).toBe(404);
   });
 });

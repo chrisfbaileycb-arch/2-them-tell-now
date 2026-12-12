@@ -36,6 +36,21 @@ import {
 import { subscribeCreatorHandle } from "../utils/creatorHandle";
 import { handleDownloadVideo } from "../utils/videoUtils";
 import { DistributionPanel } from "./DistributionPanel";
+import { CREATIVE_SYSTEM_INSTRUCTION } from "../services/creativePolicy";
+import { Globe, Lock, ExternalLink } from "lucide-react";
+import {
+  describeActiveAiConnection,
+  generateWithClientConnection,
+  hasActiveClientAi,
+  useAiConnection,
+} from "../utils/aiProvider";
+import {
+  LibraryVisibilityFilter,
+  applyVisibilityChange,
+  countLibraryVisibility,
+  describeVisibility,
+  filterLibraryTracks,
+} from "../utils/libraryVisibility";
 import "./creative.css";
 
 type LibraryContextValue = {
@@ -392,7 +407,7 @@ function SampleCard({
 const PODCAST_SCRIPTS = [
   {
     title: "The creative spark",
-    text: "Welcome to The Creative Spark, a listening preview from Signals Podcast Creator. Today, let us start with a small question. What makes a song feel like home? Sometimes it is a gentle guitar, a familiar rhythm, or a lyric that puts an ordinary moment into words. But an original song does not need to borrow someone else’s story. Try writing down three things you noticed this morning. A light in a window. A quiet street. A conversation that stayed with you. Each one could become a verse. Give your chorus one simple feeling, then leave room for the music to breathe. If you feel stuck, ask your creative assistant for a question instead of an answer. Your own voice and your own perspective belong here. This preview uses your browser’s reading voice. Your podcast can use the studio’s configured host voices.",
+    text: "Welcome to The Creative Spark, a listening preview from Signals Podcast and Music Creator. Today, let us start with a small question. What makes a song feel like home? Sometimes it is a gentle guitar, a familiar rhythm, or a lyric that puts an ordinary moment into words. But an original song does not need to borrow someone else’s story. Try writing down three things you noticed this morning. A light in a window. A quiet street. A conversation that stayed with you. Each one could become a verse. Give your chorus one simple feeling, then leave room for the music to breathe. If you feel stuck, ask your creative assistant for a question instead of an answer. Your own voice and your own perspective belong here. This preview uses your browser’s reading voice. Your podcast can use the studio’s configured host voices.",
   },
   {
     title: "A moment of serenity",
@@ -523,6 +538,8 @@ export function CreativeWorkspace({
   const { tracks, put, remove, withdraw, undoWithdraw, error } = useLibrary();
   const [genre, setGenre] = useState<SampleGenre>("Rock Band"),
     [filter, setFilter] = useState("All"),
+    [visibilityFilter, setVisibilityFilter] =
+      useState<LibraryVisibilityFilter>("all"),
     [notice, setNotice] = useState("");
   const [rights, setRights] = useState(false),
     [busy, setBusy] = useState(false);
@@ -541,17 +558,26 @@ export function CreativeWorkspace({
   const [reference, setReference] = useState<File | null>(null),
     [recording, setRecording] = useState(false);
   const recognitionRef = useRef<any>(null);
+  const aiConfig = useAiConnection();
+  const aiSummary = describeActiveAiConnection(aiConfig);
   const [uploadGenre, setUploadGenre] = useState("Rock Band"),
     [uploadKind, setUploadKind] = useState<LibraryTrack["kind"]>("music");
   useEffect(() => () => recognitionRef.current?.abort(), []);
   const mine = tracks.filter((t) => t.owner === owner);
+  const visibilityCounts = countLibraryVisibility(mine);
   const publicTracks = tracks.filter((t) => t.visibility === "public");
   const candidates = tracks.filter(
     (t) => t.owner === owner || (t.visibility === "public" && t.remixAllowed),
   );
-  const visible = (mode === "listen" ? publicTracks : mine).filter(
-    (t) => filter === "All" || t.genre === filter || t.kind === filter,
-  );
+  const visible =
+    mode === "listen"
+      ? publicTracks.filter(
+          (t) => filter === "All" || t.genre === filter || t.kind === filter,
+        )
+      : filterLibraryTracks(mine, {
+          visibilityFilter,
+          categoryFilter: filter,
+        });
   const task = (
     {
       "Creative conversation": "conversation",
@@ -585,28 +611,49 @@ export function CreativeWorkspace({
           reader.readAsDataURL(reference);
         });
       }
-      const res = await fetch("/api/creative-assistant", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          task,
-          message:
-            input ||
-            "Describe this reference’s broad musical qualities and uncertainty.",
-          history: messages.slice(-8),
-          genre,
-          audio,
-          rightsConfirmed: rights,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok)
-        throw new Error(data.error || "The assistant is unavailable.");
-      setReply(data.text);
+      const userMessage =
+        input ||
+        "Describe this reference’s broad musical qualities and uncertainty.";
+
+      let assistantText = "";
+      if (hasActiveClientAi(aiConfig) && !audio) {
+        assistantText = await generateWithClientConnection({
+          systemInstruction: CREATIVE_SYSTEM_INSTRUCTION,
+          messages: [
+            ...messages.slice(-8).map((m) => ({
+              role: (m.role === "assistant" ? "assistant" : "user") as "assistant" | "user",
+              content: m.text,
+            })),
+            {
+              role: "user" as const,
+              content: `Task: ${task}. Creative direction: ${genre}.\n${userMessage}`,
+            },
+          ],
+          config: aiConfig,
+        });
+      } else {
+        const res = await fetch("/api/creative-assistant", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            task,
+            message: userMessage,
+            history: messages.slice(-8),
+            genre,
+            audio,
+            rightsConfirmed: rights,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok)
+          throw new Error(data.error || "The assistant is unavailable.");
+        assistantText = data.text;
+      }
+      setReply(assistantText);
       setMessages((m) => [
         ...m,
         { role: "user", text: input || "Analyze my reference" },
-        { role: "assistant", text: data.text },
+        { role: "assistant", text: assistantText },
       ]);
       setInput("");
     } catch (e) {
@@ -696,21 +743,21 @@ export function CreativeWorkspace({
           {mode === "listen"
             ? "SIGNALS · THE LISTENING ROOM"
             : mode === "library"
-              ? "YOUR STORIES. YOUR SPACE."
+              ? "SIGNALS · SHOWCASE / LIBRARY"
               : "SIGNALS · THE CREATIVE ROOM"}
         </small>
         <h1>
           {mode === "listen"
             ? "A little curiosity. A lot of possibility."
             : mode === "library"
-              ? "Your library, your way."
+              ? "Showcase / Library"
               : "An idea is enough to begin."}
         </h1>
         <p>
           {mode === "listen"
             ? "Explore sounds, discover a direction, and meet the making side of music."
             : mode === "library"
-              ? "Keep songs, podcasts, lyrics, and sketches together. Everything starts private."
+              ? "Save your songs, podcasts, lyrics, and sketches here. Keep any piece Private for yourself or toggle it to Public whenever you want to feature it on the Showcase."
               : "Talk it through, type it out, or ask for a little help. Your voice stays at the center."}
         </p>
       </header>
@@ -829,34 +876,101 @@ export function CreativeWorkspace({
               <h2>
                 {mode === "listen"
                   ? "Platform-public selections · local preview"
-                  : "My saved creations"}
+                  : "Saved work & visibility"}
               </h2>
               <p>
                 {mode === "listen"
                   ? "Only explicitly public items appear here. This list shows this browser’s library; with your own handle, public items also sync to the live community catalog above. Public listening never grants remix permission."
-                  : "Rename, organize, export, or delete your work. Public and remix permissions are separate."}
+                  : "Everything you save starts Private. Switch any item to Public to show it on the Showcase, or keep it Private just for you."}
               </p>
             </div>
-            <label>
-              Filter
-              <select
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-              >
-                <option>All</option>
-                {GENRES.map((g) => (
-                  <option key={g}>{g}</option>
-                ))}
-                <option value="podcast">podcast</option>
-                <option value="commercial">commercial</option>
-              </select>
-            </label>
+            <div className="flex flex-wrap items-end gap-3">
+              <label>
+                Filter
+                <select
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                >
+                  <option>All</option>
+                  {GENRES.map((g) => (
+                    <option key={g}>{g}</option>
+                  ))}
+                  <option value="podcast">podcast</option>
+                  <option value="commercial">commercial</option>
+                </select>
+              </label>
+              {mode === "library" && (
+                <a
+                  href="/showcase"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="open-public-showcase-link"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-xs font-semibold text-gray-800 hover:bg-gray-50 transition-colors"
+                >
+                  <Globe size={14} aria-hidden="true" />
+                  <span>Public Showcase</span>
+                  <ExternalLink size={12} aria-hidden="true" />
+                </a>
+              )}
+            </div>
           </div>
+          {mode === "library" && (
+            <div
+              role="group"
+              aria-label="Filter saved creations by visibility"
+              data-testid="library-visibility-filters"
+              className="flex flex-wrap items-center gap-2 mb-5"
+            >
+              {(
+                [
+                  {
+                    id: "all",
+                    label: `All Saved (${visibilityCounts.total})`,
+                  },
+                  {
+                    id: "private",
+                    label: `Private (${visibilityCounts.privateCount})`,
+                  },
+                  {
+                    id: "public",
+                    label: `Public Showcase (${visibilityCounts.publicCount})`,
+                  },
+                ] as const
+              ).map((tab) => {
+                const active = visibilityFilter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    data-testid={`visibility-filter-${tab.id}`}
+                    aria-pressed={active}
+                    onClick={() => setVisibilityFilter(tab.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold border transition-colors ${
+                      active
+                        ? "bg-gray-900 text-white border-gray-900"
+                        : "bg-white text-gray-700 border-gray-200 hover:bg-gray-100"
+                    }`}
+                  >
+                    {tab.id === "private" ? (
+                      <Lock size={13} aria-hidden="true" />
+                    ) : tab.id === "public" ? (
+                      <Globe size={13} aria-hidden="true" />
+                    ) : null}
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {!visible.length && (
             <div className="cw-empty">
               {mode === "listen"
-                ? "Nothing shared yet. Save a sketch or import your own work, then explicitly mark it public in My Library."
-                : "Your first idea belongs here. Save a genre sketch, import audio, or save a completed studio creation."}
+                ? "Nothing shared yet. Save a sketch or import your own work, then switch it to Public in Showcase / Library."
+                : visibilityFilter === "public"
+                  ? "No creations are set to Public yet. Toggle any saved item from Private to Public to feature it on the Showcase."
+                  : visibilityFilter === "private"
+                    ? "No private-only items match this filter right now."
+                    : "Your first idea belongs here. Save a studio creation, import your own audio above, and choose Private or Public anytime."}
             </div>
           )}
           <div className="cw-grid">
@@ -893,16 +1007,32 @@ export function CreativeWorkspace({
                   alt={`Picture coinciding with ${t.title}: ${trackPictureTheme}`}
                   className="w-full h-44 rounded-2xl object-cover border border-gray-200 mb-3"
                 />
-                <small>
-                  {t.genre} · {t.kind} · {t.source} · Picture: {trackPictureTheme}
-                </small>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <small>
+                    {t.genre} · {t.kind} · {t.source}
+                  </small>
+                  <span
+                    data-testid="track-visibility-badge"
+                    className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-semibold border shrink-0 ${
+                      t.visibility === "public"
+                        ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                        : "bg-gray-100 text-gray-700 border-gray-200"
+                    }`}
+                  >
+                    {t.visibility === "public" ? (
+                      <Globe size={11} aria-hidden="true" />
+                    ) : (
+                      <Lock size={11} aria-hidden="true" />
+                    )}
+                    <span>
+                      {describeVisibility(t.visibility).label} ·{" "}
+                      {describeVisibility(t.visibility).sublabel}
+                    </span>
+                  </span>
+                </div>
                 <h3>{t.title}</h3>
                 <p>
-                  {t.owner} ·{" "}
-                  {t.visibility === "private"
-                    ? "Private"
-                    : "Public (local preview)"}{" "}
-                  · {t.remixAllowed ? "Remix permitted" : "Listening only"}
+                  {t.owner} · {t.remixAllowed ? "Remix permitted" : "Listening only"} · Picture: {trackPictureTheme}
                 </p>
                 {t.syncState && (
                   <p
@@ -969,29 +1099,63 @@ export function CreativeWorkspace({
                         )}
                       </select>
                     </label>
-                    <label className="cw-check">
-                      <input
-                        type="checkbox"
-                        disabled={Boolean(t.consentWithdrawnAt)}
-                        checked={t.visibility === "public"}
-                        onChange={async (e) => {
-                          try {
-                            await put({
-                              ...t,
-                              visibility: e.target.checked
-                                ? "public"
-                                : "private",
-                              remixAllowed: e.target.checked
-                                ? t.remixAllowed
-                                : false,
-                            });
-                          } catch (e) {
-                            setNotice((e as Error).message);
-                          }
-                        }}
-                      />{" "}
-                      Public listening (local preview)
-                    </label>
+                    <div className="space-y-1.5">
+                      <span className="block text-xs font-semibold text-gray-700">
+                        Visibility
+                      </span>
+                      <div
+                        role="group"
+                        aria-label={`Visibility for ${t.title}`}
+                        className="grid grid-cols-2 gap-1.5 rounded-xl bg-gray-100 p-1"
+                      >
+                        <button
+                          type="button"
+                          data-testid="visibility-private"
+                          disabled={Boolean(t.consentWithdrawnAt)}
+                          aria-pressed={t.visibility === "private"}
+                          onClick={async () => {
+                            if (t.visibility === "private") return;
+                            try {
+                              await put(applyVisibilityChange(t, "private"));
+                              setNotice(describeVisibility("private").notice);
+                            } catch (err) {
+                              setNotice((err as Error).message);
+                            }
+                          }}
+                          className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                            t.visibility === "private"
+                              ? "bg-white text-gray-900 shadow-xs"
+                              : "text-gray-600 hover:text-gray-900"
+                          }`}
+                        >
+                          <Lock size={13} aria-hidden="true" />
+                          <span>Private</span>
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="visibility-public"
+                          disabled={Boolean(t.consentWithdrawnAt)}
+                          aria-pressed={t.visibility === "public"}
+                          onClick={async () => {
+                            if (t.visibility === "public") return;
+                            try {
+                              await put(applyVisibilityChange(t, "public"));
+                              setNotice(describeVisibility("public").notice);
+                            } catch (err) {
+                              setNotice((err as Error).message);
+                            }
+                          }}
+                          className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                            t.visibility === "public"
+                              ? "bg-emerald-600 text-white shadow-xs"
+                              : "text-gray-600 hover:text-gray-900"
+                          }`}
+                        >
+                          <Globe size={13} aria-hidden="true" />
+                          <span>Public</span>
+                        </button>
+                      </div>
+                    </div>
                     <label className="cw-check">
                       <input
                         type="checkbox"
@@ -1157,7 +1321,10 @@ export function CreativeWorkspace({
           </div>
           {tool !== "Mashup & vocals" && (
             <section className="cw-panel">
-              <h2>{tool}</h2><p className="cw-note">Text drafts and conversations are saved in this browser per tool. Audio references must be selected again after leaving.</p>
+              <h2>{tool}</h2>
+              <p className="cw-note">
+                Active AI: <strong>{aiSummary.shortLabel}</strong> · Text drafts and conversations are saved in this browser per tool. Audio references must be selected again after leaving.
+              </p>
               <button disabled={busy} onClick={() => { if (window.confirm("Clear this tool’s conversation and draft?")) { setMessages([]); setInput(""); setReply(""); } }}>Clear this conversation</button>
               <p>
                 {tool === "Lyrics designer"

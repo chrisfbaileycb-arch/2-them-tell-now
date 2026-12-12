@@ -1000,9 +1000,9 @@ export function useStudioState(setActiveTab: (tab: StudioTab) => void) {
   const handleDownloadHandoffPackage = (result: SongResult) => {
     handleDownload(result);
     const manifest = {
-      handoffType: 'Signals Podcast Creator Direct Creator Handoff (Zero Stored Keys)',
+      handoffType: 'Signals Podcast and Music Creator Direct Creator Handoff (Zero Stored Keys)',
       authPolicy:
-        'Creator authenticates directly on destination platform with their own login. No third-party API keys or OAuth tokens are stored by Signals Podcast Creator.',
+        'Creator authenticates directly on destination platform with their own login. No third-party API keys or OAuth tokens are stored by Signals Podcast and Music Creator.',
       title: result.title || 'Untitled Studio Track',
       creatorHandle: result.creatorHandle,
       genre: result.bandType === 'Custom Genre' ? result.customGenreName : result.bandType,

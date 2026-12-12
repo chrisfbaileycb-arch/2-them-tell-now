@@ -127,7 +127,7 @@ async function loadCommunityFeed(): Promise<void> {
   }
 
   if (items.length === 0) {
-    feedMessage(root, 'empty', 'Nothing has been published yet. Be the first: make something and publish it to the showcase.', 'Open the studio', '/studio');
+    feedMessage(root, 'empty', 'Nothing has been published yet. Be the first: save a creation in Showcase / Library and switch it to Public.', 'Open the studio', '/studio');
     return;
   }
 
@@ -198,17 +198,5 @@ async function loadCommunityFeed(): Promise<void> {
   root.dataset.state = 'ready';
 }
 void loadCommunityFeed();
-
-// ------------------------------------------------------- pricing: monthly / yearly view
-const billingButtons = document.querySelectorAll<HTMLButtonElement>('.billing-toggle button');
-billingButtons.forEach((button) => {
-  button.addEventListener('click', () => {
-    const mode = button.dataset.billing === 'annual' ? 'annual' : 'monthly';
-    billingButtons.forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
-    document.querySelectorAll<HTMLElement>('[data-monthly][data-annual]').forEach((el) => {
-      el.textContent = (mode === 'annual' ? el.dataset.annual : el.dataset.monthly) ?? '';
-    });
-  });
-});
 
 export {};

@@ -214,7 +214,7 @@ export async function emitEvent(ctx: CatalogContext, creatorId: string, event: W
 }
 
 export async function sendTestPing(ctx: CatalogContext, endpoint: StoredWebhook): Promise<string> {
-  return enqueueDelivery(ctx, endpoint, 'ping', { message: 'Signals Podcast Creator webhook test' });
+  return enqueueDelivery(ctx, endpoint, 'ping', { message: 'Signals Podcast and Music Creator webhook test' });
 }
 
 /** Minimal, public-safe projection included in creation events. */

@@ -9,6 +9,7 @@ import { Navbar } from './src/components/Navbar';
 import { WorkspaceRouter } from './src/components/workspaces/WorkspaceRouter';
 import { HandoffModal } from './src/components/modals/HandoffModal';
 import { StandardsModal } from './src/components/modals/StandardsModal';
+import { AIConnectionModal } from './src/components/modals/AIConnectionModal';
 import { PersistentCommunityPlayer } from './src/components/PublicCommunityShowcase';
 import { OfflineIndicator } from './src/components/PWAInstallButton';
 
@@ -29,6 +30,7 @@ const AppContent: React.FC = () => {
     ['singers', 'acoustic'].includes(window.location.hash.slice(1)) ? window.location.hash.slice(1) : 'bands'
   );
   const [draftError, setDraftError] = useState(false);
+  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
 
   // Studio Domain State & Workflow Orchestration
   const studio = useStudioState(setActiveTab);
@@ -67,6 +69,7 @@ const AppContent: React.FC = () => {
         setActiveTab={setActiveTab}
         isCreate={isCreate}
         onOpenStandards={() => studio.setIsStandardsModalOpen(true)}
+        onOpenAiConnection={() => setIsAiModalOpen(true)}
         creatorHandle={studio.creatorHandle}
         setCreatorHandle={studio.setCreatorHandle}
         isEditingHandle={studio.isEditingHandle}
@@ -107,6 +110,11 @@ const AppContent: React.FC = () => {
       <StandardsModal
         isOpen={studio.isStandardsModalOpen}
         onClose={() => studio.setIsStandardsModalOpen(false)}
+      />
+
+      <AIConnectionModal
+        isOpen={isAiModalOpen}
+        onClose={() => setIsAiModalOpen(false)}
       />
 
       <PersistentCommunityPlayer

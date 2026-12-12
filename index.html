@@ -26,7 +26,7 @@
         <div class="wrap hero-grid">
           <div class="hero-copy">
             <p class="eyebrow">Songs, podcasts and radio spots from a few words</p>
-            <h1><em>Signals</em> Podcast Creator.</h1>
+            <h1><em>Signals</em> Podcast and Music Creator.</h1>
             <p class="lede">
               A two-host podcast, a birthday song, a hometown anthem, a grand opening. Describe it in a sentence and get
               multi-host episodes, original music, or a radio spot, clearly labeled as AI-made and yours to share.
@@ -47,7 +47,7 @@
                   <span>Start my song</span>
                   <svg class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                 </button>
-                <p class="composer-note">Free during the preview. No account needed.</p>
+                <p class="composer-note">Included with your platform membership or connect your own API key / local AI.</p>
               </div>
             </form>
           </div>
@@ -123,7 +123,7 @@
             <li>
               <span class="step-number">3</span>
               <h3>Share it</h3>
-              <p>Download the audio, export a lyric video, or publish to the community showcase and send a link.</p>
+              <p>Download the audio, export a lyric video, or keep it private in your Showcase / Library—and publish it publicly whenever you choose.</p>
             </li>
           </ol>
         </div>
@@ -142,7 +142,7 @@
               <svg class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>
               <div>
                 <h3>Labeled, always</h3>
-                <p>Every creation carries an origin label: AI-generated, or a human voice with an AI band. The label travels with it into the showcase and into exported videos.</p>
+                <p>Every creation carries an origin label: AI-generated, or a human voice with an AI band. The label travels with it into the Showcase / Library and into exported videos.</p>
               </div>
             </li>
             <li>
@@ -180,9 +180,9 @@
           <div id="community-feed" class="feed" data-state="loading" aria-live="polite">
             <p class="feed-status">Loading the latest published tracks…</p>
           </div>
-          <noscript><p class="feed-status">Listen to published tracks in the <a href="/showcase">community showcase</a>.</p></noscript>
+          <noscript><p class="feed-status">Listen to published tracks in the <a href="/showcase">Showcase / Library</a>.</p></noscript>
           <audio id="community-audio" preload="none"></audio>
-          <p class="section-more"><a class="link-arrow" href="/showcase">Open the full showcase</a></p>
+          <p class="section-more"><a class="link-arrow" href="/studio#library">Open Showcase / Library</a></p>
         </div>
       </section>
 
@@ -205,27 +205,10 @@
             <li><svg class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><strong>A podcast feed you own.</strong> Schedule weekly episodes and submit the RSS feed wherever you like.</span></li>
           </ul>
         </div>
-        <div class="wrap">
-          <p class="fineprint">Commercial-use licensing arrives with the Pro plan. Until those terms are published, please treat what you make as personal use.</p>
-        </div>
-      </section>
-
-      <!-- Pricing preview -->
-      <section class="section section-band" id="pricing" aria-labelledby="pricing-title">
-        <div class="wrap">
-          <header class="section-head">
-            <p class="eyebrow">Pricing</p>
-            <h2 id="pricing-title">Pay for what you <em>make</em></h2>
-            <p class="section-lede">Plans come with monthly credits. A full song uses two, a podcast episode three, and a hook or radio spot one.</p>
-          </header>
-          <!--@pricing-notice-->
-          <!--@pricing-compact-->
-          <p class="section-more"><a class="link-arrow" href="/pricing">Compare plans</a></p>
-        </div>
       </section>
 
       <!-- FAQ -->
-      <section class="section" id="faq" aria-labelledby="faq-title">
+      <section class="section section-band" id="faq" aria-labelledby="faq-title">
         <div class="wrap wrap-narrow">
           <header class="section-head">
             <p class="eyebrow">Questions</p>
@@ -234,23 +217,23 @@
           <div class="faq">
             <details>
               <summary>Is the music really made by AI?</summary>
-              <p>Yes. Songs are generated with Google's Lyria models and voices with Gemini, from your description. Every creation carries a label that says so, in the studio, in the showcase and in the videos you export. If you sing over an instrumental, the label says that too.</p>
+              <p>Yes. Songs, scripts and voices are generated from your description using the platform's connected AI models or your own connected API key / local AI server. Every creation carries an origin label in the studio, in Showcase / Library and in exported videos. If you sing over an instrumental, the label says that too.</p>
             </details>
             <details>
-              <summary>Do I need an account?</summary>
-              <p>Not during the preview. You pick a handle and start. Your drafts and library are kept in your own browser, so export anything you want to keep before clearing your browser data. Accounts that follow you across devices are planned with the paid plans.</p>
+              <summary>How do I connect my own API key or local AI?</summary>
+              <p>Open the AI Connection box in the studio header and paste any API key (OpenAI, Anthropic, Google Gemini, Groq, OpenRouter, xAI, Hugging Face, NVIDIA NIM, or any custom OpenAI-compatible base URL) or a local server URL such as Ollama or LM Studio. Models are detected automatically so you can pick the one you want.</p>
             </details>
             <details>
-              <summary>What does it cost?</summary>
-              <p>The studio is free to use during the preview. Paid plans with monthly credits are planned and are not on sale yet. <a href="/pricing">See the planned pricing.</a></p>
+              <summary>Can I keep my creations private instead of showing them publicly?</summary>
+              <p>Yes. Everything you save in Showcase / Library starts private to you. You can switch any saved song, podcast or sketch between Private and Public at any time with one click.</p>
+            </details>
+            <details>
+              <summary>Do I need a separate account?</summary>
+              <p>No separate account is needed. Signals Podcast and Music Creator is built to run as part of your membership OS or with your own API key. Pick a handle to label your drafts and browser library, and export anything you want to keep.</p>
             </details>
             <details>
               <summary>Who owns what I make?</summary>
-              <p>What you write stays yours: your ideas, your lyrics, your scripts. For the generated audio, the rules on AI-made work differ from place to place and also depend on our AI provider's terms, so we do not promise exclusive ownership. Our <a href="/terms">terms of use</a> explain what you can do with your creations.</p>
-            </details>
-            <details>
-              <summary>Can I use a song or a spot for my business?</summary>
-              <p>Commercial-use licensing is planned for the Pro plan. Until those terms are published, please treat what you make as personal use.</p>
+              <p>What you write stays yours: your ideas, your lyrics, your scripts. For generated audio, rules on AI-made work differ from place to place and also depend on your connected AI provider's terms, so we do not promise exclusive ownership. Our <a href="/terms">terms of use</a> explain how creations work.</p>
             </details>
             <details>
               <summary>Can I make something that sounds like a famous artist?</summary>
@@ -261,7 +244,7 @@
               <p>You can download your audio and upload it yourself, and podcasts can publish a standard RSS feed that you submit to directories. We never ask for your logins to other platforms and never post for you. Each platform has its own rules for AI-made music, so check them first.</p>
             </details>
             <details>
-              <summary>What happens when the AI service is unavailable?</summary>
+              <summary>What happens when an AI service is unavailable?</summary>
               <p>It happens sometimes. When it does, the studio tells you plainly and shows a labeled placeholder instead of passing something off as your song.</p>
             </details>
           </div>

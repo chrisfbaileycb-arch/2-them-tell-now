@@ -62,7 +62,7 @@ export const PWAInstallButton: React.FC<{ variant?: 'light' | 'dark' }> = ({ var
           >
             <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl text-gray-900 space-y-3">
               <h3 id="pwa-ios-guide-title" className="text-base font-bold text-gray-900">
-                Install Signals Podcast Creator on iPhone / iPad
+                Install Signals Podcast and Music Creator on iPhone / iPad
               </h3>
               <ol className="text-sm text-gray-600 space-y-2 list-decimal list-inside">
                 <li>
@@ -72,7 +72,7 @@ export const PWAInstallButton: React.FC<{ variant?: 'light' | 'dark' }> = ({ var
                   Scroll down and tap <strong>Add to Home Screen</strong>.
                 </li>
                 <li>
-                  Tap <strong>Add</strong> to launch Signals Podcast Creator like a native app.
+                  Tap <strong>Add</strong> to launch Signals Podcast and Music Creator like a native app.
                 </li>
               </ol>
               <button

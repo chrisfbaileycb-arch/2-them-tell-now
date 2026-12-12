@@ -5,7 +5,7 @@
  * (vite.config.ts) as well as by the server.
  */
 export const SITE = {
-  name: 'Signals Podcast Creator',
+  name: 'Signals Podcast and Music Creator',
   tagline: 'Your signal, loud and clear.',
   description:
     'Turn a few words about someone or something you love into an original song, a two-host podcast or a radio spot. Clearly labeled as AI-made, and yours to share.',

@@ -7,7 +7,6 @@
  *
  * This module runs in Node only (build and dev server); never import it from browser code.
  */
-import { CREDIT_COSTS, PLANS, PRICING_STATUS, TOP_UP, annualPerMonth, annualSaving, songsPerMonth, type Plan } from '../config/plans';
 import { SITE } from '../config/site';
 
 const esc = (value: string): string =>
@@ -33,8 +32,6 @@ export const ICONS = {
 } as const;
 
 export const icon = (name: keyof typeof ICONS, cls?: string): string => svg(ICONS[name], cls);
-
-const money = (n: number): string => `$${n}`;
 
 // ---------------------------------------------------------------------------------- head
 
@@ -72,8 +69,7 @@ function siteHeader(page: string): string {
         <nav id="site-nav" class="site-nav" aria-label="Site">
           ${link('/#formats', 'What you can make')}
           ${link('/#how', 'How it works')}
-          ${link('/pricing', 'Pricing', 'pricing')}
-          ${link('/showcase', 'Showcase')}
+          ${link('/studio#library', 'Showcase / Library')}
           <a class="btn btn-primary btn-sm" href="/studio">Open the studio</a>
         </nav>
       </div>
@@ -90,8 +86,8 @@ function siteFooter(): string {
         <nav aria-label="Product">
           <h2>Product</h2>
           <a href="/studio">Studio</a>
-          <a href="/showcase">Community showcase</a>
-          <a href="/pricing">Pricing</a>
+          <a href="/studio#library">Showcase / Library</a>
+          <a href="/showcase">Public showcase</a>
         </nav>
         <nav aria-label="Make">
           <h2>Make</h2>
@@ -103,7 +99,6 @@ function siteFooter(): string {
           <h2>Legal</h2>
           <a href="/terms">Terms of use</a>
           <a href="/privacy">Privacy</a>
-          <a href="/refunds">Refunds</a>
         </nav>
       </div>
       <div class="wrap site-footer-base">
@@ -112,103 +107,19 @@ function siteFooter(): string {
     </footer>`;
 }
 
-// ------------------------------------------------------------------------------- pricing
-
-function planPrice(plan: Plan): string {
-  const perMonth = annualPerMonth(plan);
-  const annualAttrs =
-    perMonth === null
-      ? ''
-      : ` data-monthly="${money(plan.monthly)}" data-annual="${money(perMonth)}"`;
-  const billingAttrs =
-    plan.annual === null
-      ? ''
-      : ` data-monthly="Billed monthly" data-annual="${money(plan.annual)} billed yearly, save ${annualSaving(plan)}%"`;
-  const billing = plan.monthly === 0 ? 'No card needed' : plan.annual === null ? 'Billed monthly' : 'Billed monthly';
-  return `<p class="plan-price"><span class="plan-amount"${annualAttrs}>${money(plan.monthly)}</span><span class="plan-per">/month</span></p>
-          <p class="plan-billing"${billingAttrs}>${billing}</p>`;
-}
-
-function planCta(plan: Plan): string {
-  if (plan.id === 'free') return '<a class="btn btn-primary" href="/studio">Start free</a>';
-  return PRICING_STATUS.onSale
-    ? `<a class="btn btn-secondary" href="/studio">Choose ${esc(plan.name)}</a>`
-    : '<span class="btn btn-disabled" aria-disabled="true">Coming soon</span>';
-}
-
-function pricingCards(): string {
-  const cards = PLANS.map(
-    (plan) => `<article class="plan${plan.recommended ? ' plan-recommended' : ''}" data-plan="${plan.id}">
-          ${plan.recommended ? '<p class="plan-flag">Recommended</p>' : ''}
-          <h3>${esc(plan.name)}</h3>
-          <p class="plan-tagline">${esc(plan.tagline)}</p>
-          ${planPrice(plan)}
-          <p class="plan-credits"><strong>${plan.credits} credits</strong> a month, about ${songsPerMonth(plan)} songs</p>
-          <ul class="plan-features">
-            ${plan.features.map((f) => `<li>${icon('check')}<span>${esc(f)}</span></li>`).join('\n            ')}
-          </ul>
-          ${planCta(plan)}
-        </article>`
-  ).join('\n        ');
-  return `<div class="plans">
-        ${cards}
-      </div>`;
-}
-
-/** Short version for the landing page: name, price and allowance only. */
-function pricingCompact(): string {
-  return `<div class="plans-compact">
-        ${PLANS.map(
-          (plan) => `<a class="plan-mini${plan.recommended ? ' plan-recommended' : ''}" href="/pricing" data-plan="${plan.id}">
-          <span class="plan-mini-name">${esc(plan.name)}</span>
-          <span class="plan-mini-price">${money(plan.monthly)}<small>/month</small></span>
-          <span class="plan-mini-credits">${plan.credits} credits, about ${songsPerMonth(plan)} songs</span>
-        </a>`
-        ).join('\n        ')}
-      </div>`;
-}
-
-function creditTable(): string {
-  return `<table class="credit-table">
-        <caption>What one render uses</caption>
-        <thead><tr><th scope="col">You make</th><th scope="col">Credits</th></tr></thead>
-        <tbody>
-          ${CREDIT_COSTS.map((c) => `<tr><th scope="row">${esc(c.label)}</th><td>${c.credits}</td></tr>`).join('\n          ')}
-          <tr><th scope="row">Lyric or visualizer video export</th><td>Free</td></tr>
-          <tr><th scope="row">Lyrics help from the creative assistant</th><td>Free</td></tr>
-        </tbody>
-      </table>`;
-}
-
-function topUp(): string {
-  return `<p class="topup"><strong>Need a few more?</strong> A one-time pack of ${TOP_UP.credits} credits is ${money(TOP_UP.price)}, with no subscription. Pack credits stay valid for ${TOP_UP.validMonths} months.</p>`;
-}
-
-/** Monthly / yearly switch. The saving shown is the best one any plan offers. */
-function billingToggle(): string {
-  const best = Math.max(...PLANS.map(annualSaving));
-  return `<div class="billing-toggle" role="group" aria-label="Billing period">
-        <button type="button" data-billing="monthly" aria-pressed="true">Monthly</button>
-        <button type="button" data-billing="annual" aria-pressed="false">Yearly${best > 0 ? ` <small>save up to ${best}%</small>` : ''}</button>
-      </div>`;
-}
-
-const pricingNotice = (): string =>
-  PRICING_STATUS.onSale ? '' : `<p class="notice" role="note">${esc(PRICING_STATUS.notice)}</p>`;
-
 // --------------------------------------------------------------------------------- legal
 
 function legalBanner(): string {
   return SITE.legal.reviewed
     ? ''
-    : '<p class="notice notice-draft" role="note"><strong>Draft.</strong> This page is a working draft that has not had legal review and is not yet in force. It describes how the preview works today.</p>';
+    : '<p class="notice notice-draft" role="note"><strong>Draft.</strong> This page is a working draft that has not had legal review and is not yet in force. It describes how the studio works today.</p>';
 }
 
 function legalContact(): string {
   const email = SITE.legal.contactEmail;
   return email
     ? `<a href="mailto:${esc(email)}">${esc(email)}</a>`
-    : 'our contact address, which will be published here before paid plans open';
+    : 'our support contact address';
 }
 
 // -------------------------------------------------------------------------------- expand
@@ -220,12 +131,6 @@ export function expandSitePartials(html: string, pagePath: string): string {
     head: siteHead(),
     header: siteHeader(page),
     footer: siteFooter(),
-    'pricing-cards': pricingCards(),
-    'pricing-compact': pricingCompact(),
-    'pricing-notice': pricingNotice(),
-    'billing-toggle': billingToggle(),
-    'credit-table': creditTable(),
-    topup: topUp(),
     'legal-banner': legalBanner(),
     'legal-contact': legalContact(),
     'legal-entity': esc(SITE.legal.entityName || SITE.name),
