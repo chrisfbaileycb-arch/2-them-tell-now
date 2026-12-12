@@ -69,7 +69,7 @@ export type SyncPatch = Pick<
 
 const open = (): Promise<IDBDatabase> =>
   new Promise((resolve, reject) => {
-    const request = indexedDB.open("tell-them-library", 1);
+    const request = indexedDB.open("signals-library", 1);
     request.onupgradeneeded = () =>
       request.result.createObjectStore("tracks", { keyPath: "id" });
     request.onsuccess = () => resolve(request.result);
@@ -119,7 +119,7 @@ const getTrack = (id: string) =>
 // retry is worthwhile) and never surface as exceptions.
 // ---------------------------------------------------------------------------
 
-const PENDING_DELETES_KEY = "tell-them-pending-remote-deletes";
+const PENDING_DELETES_KEY = "signals-pending-remote-deletes";
 
 /**
  * Only generated/sample audio is mirrored to the server. Imported audio and mixes stay in the

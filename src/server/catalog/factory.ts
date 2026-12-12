@@ -125,18 +125,18 @@ export async function createCatalogContext(env: Env = process.env): Promise<Cata
       await s3Storage.init();
       storage = s3Storage;
     } catch {
-      storage = new LocalObjectStorage(dataDir || (await mkdtemp(path.join(os.tmpdir(), 'tell-them-objects-'))));
+      storage = new LocalObjectStorage(dataDir || (await mkdtemp(path.join(os.tmpdir(), 'signals-objects-'))));
       await storage.init();
     }
   } else if (volatile || !dataDir) {
-    storage = new LocalObjectStorage(await mkdtemp(path.join(os.tmpdir(), 'tell-them-objects-')));
+    storage = new LocalObjectStorage(await mkdtemp(path.join(os.tmpdir(), 'signals-objects-')));
     await storage.init();
   } else {
     storage = new LocalObjectStorage(dataDir);
     try {
       await storage.init();
     } catch {
-      storage = new LocalObjectStorage(await mkdtemp(path.join(os.tmpdir(), 'tell-them-objects-')));
+      storage = new LocalObjectStorage(await mkdtemp(path.join(os.tmpdir(), 'signals-objects-')));
       await storage.init();
     }
   }

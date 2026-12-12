@@ -53,7 +53,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           }}
           className="studio-wordmark"
         >
-          <AudioLines size={36} strokeWidth={2.3} aria-hidden="true" />Tell Them Studio
+          <AudioLines size={36} strokeWidth={2.3} aria-hidden="true" />Signals Podcast Creator
         </a>
 
         <nav aria-label="Main navigation" className="order-3 w-full sm:order-none sm:w-auto flex flex-wrap gap-2 text-sm">

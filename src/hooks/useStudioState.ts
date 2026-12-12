@@ -65,7 +65,7 @@ export function useStudioState(setActiveTab: (tab: StudioTab) => void) {
   // Creator Handle (Safe handle-only identity, no personal info)
   const [creatorHandle, setCreatorHandle] = useState(() => {
     try {
-      return localStorage.getItem('tell-them-handle') || '@studio_voyager';
+      return localStorage.getItem('signals-handle') || '@studio_voyager';
     } catch {
       return '@studio_voyager';
     }
@@ -73,7 +73,7 @@ export function useStudioState(setActiveTab: (tab: StudioTab) => void) {
 
   useEffect(() => {
     try {
-      localStorage.setItem('tell-them-handle', creatorHandle);
+      localStorage.setItem('signals-handle', creatorHandle);
     } catch {
       /* Browser privacy mode may disable persistence. */
     }
@@ -916,7 +916,7 @@ export function useStudioState(setActiveTab: (tab: StudioTab) => void) {
     if (!result.audioUrl) return;
     const link = document.createElement('a');
     link.href = result.audioUrl;
-    link.download = `${result.title || 'TellThemStudio'}_${result.originType.replace(/\s+/g, '_')}.wav`;
+    link.download = `${result.title || 'SignalsPodcastCreator'}_${result.originType.replace(/\s+/g, '_')}.wav`;
     link.click();
   };
 
@@ -1000,9 +1000,9 @@ export function useStudioState(setActiveTab: (tab: StudioTab) => void) {
   const handleDownloadHandoffPackage = (result: SongResult) => {
     handleDownload(result);
     const manifest = {
-      handoffType: 'Tell Them Studio Direct Creator Handoff (Zero Stored Keys)',
+      handoffType: 'Signals Podcast Creator Direct Creator Handoff (Zero Stored Keys)',
       authPolicy:
-        'Creator authenticates directly on destination platform with their own login. No third-party API keys or OAuth tokens are stored by Tell Them Studio.',
+        'Creator authenticates directly on destination platform with their own login. No third-party API keys or OAuth tokens are stored by Signals Podcast Creator.',
       title: result.title || 'Untitled Studio Track',
       creatorHandle: result.creatorHandle,
       genre: result.bandType === 'Custom Genre' ? result.customGenreName : result.bandType,
@@ -1020,7 +1020,7 @@ export function useStudioState(setActiveTab: (tab: StudioTab) => void) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${(result.title || 'TellThemStudio').replace(/\s+/g, '_')}_Handoff_Manifest.json`;
+    link.download = `${(result.title || 'SignalsPodcastCreator').replace(/\s+/g, '_')}_Handoff_Manifest.json`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     setHandoffNotice('Downloaded Master WAV + Handoff Release Manifest (.json) for your personal upload!');

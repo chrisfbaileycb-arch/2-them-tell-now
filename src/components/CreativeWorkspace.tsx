@@ -392,7 +392,7 @@ function SampleCard({
 const PODCAST_SCRIPTS = [
   {
     title: "The creative spark",
-    text: "Welcome to The Creative Spark, a listening preview from Tell Them Studio. Today, let us start with a small question. What makes a song feel like home? Sometimes it is a gentle guitar, a familiar rhythm, or a lyric that puts an ordinary moment into words. But an original song does not need to borrow someone else’s story. Try writing down three things you noticed this morning. A light in a window. A quiet street. A conversation that stayed with you. Each one could become a verse. Give your chorus one simple feeling, then leave room for the music to breathe. If you feel stuck, ask your creative assistant for a question instead of an answer. Your own voice and your own perspective belong here. This preview uses your browser’s reading voice. Your podcast can use the studio’s configured host voices.",
+    text: "Welcome to The Creative Spark, a listening preview from Signals Podcast Creator. Today, let us start with a small question. What makes a song feel like home? Sometimes it is a gentle guitar, a familiar rhythm, or a lyric that puts an ordinary moment into words. But an original song does not need to borrow someone else’s story. Try writing down three things you noticed this morning. A light in a window. A quiet street. A conversation that stayed with you. Each one could become a verse. Give your chorus one simple feeling, then leave room for the music to breathe. If you feel stuck, ask your creative assistant for a question instead of an answer. Your own voice and your own perspective belong here. This preview uses your browser’s reading voice. Your podcast can use the studio’s configured host voices.",
   },
   {
     title: "A moment of serenity",
@@ -694,10 +694,10 @@ export function CreativeWorkspace({
       <header className="cw-hero">
         <small>
           {mode === "listen"
-            ? "TOLD THEM · THE LISTENING ROOM"
+            ? "SIGNALS · THE LISTENING ROOM"
             : mode === "library"
               ? "YOUR STORIES. YOUR SPACE."
-              : "TELL THEM · THE CREATIVE ROOM"}
+              : "SIGNALS · THE CREATIVE ROOM"}
         </small>
         <h1>
           {mode === "listen"

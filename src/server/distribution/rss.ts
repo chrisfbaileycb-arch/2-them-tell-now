@@ -53,7 +53,7 @@ export function buildFeedXml(show: PublicShow, episodes: FeedEpisode[], opts: Fe
     `    <atom:link href="${e(opts.feedUrl)}" rel="self" type="application/rss+xml" />`,
     `    <description>${e(show.description || show.title)}</description>`,
     `    <language>${e(show.language)}</language>`,
-    `    <generator>Tell Them Studio</generator>`,
+    `    <generator>Signals Podcast Creator</generator>`,
     `    <itunes:author>${e(show.author)}</itunes:author>`,
     `    <itunes:explicit>${show.explicit ? 'true' : 'false'}</itunes:explicit>`,
     `    <itunes:category text="${e(show.category)}" />`,

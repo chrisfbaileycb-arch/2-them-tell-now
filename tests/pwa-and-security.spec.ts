@@ -8,8 +8,8 @@ test.describe('PWA Compliance & API Security Hardening', () => {
     const manifest = await manifestRes.json();
 
     expect(manifest.id).toBe('/');
-    expect(manifest.name).toBe('Tell Them Studio');
-    expect(manifest.short_name).toBe('Tell Them');
+    expect(manifest.name).toBe('Signals Podcast Creator');
+    expect(manifest.short_name).toBe('Signals');
     expect(manifest.short_name.length).toBeLessThanOrEqual(12);
     expect(manifest.display).toBe('standalone');
     expect(manifest.start_url).toBe('/');

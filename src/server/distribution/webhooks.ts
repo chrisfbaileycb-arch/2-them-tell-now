@@ -143,7 +143,7 @@ export function postJson(
         port: u.port || undefined,
         path: `${u.pathname}${u.search}`,
         method: 'POST',
-        headers: { ...headers, 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(body)), 'user-agent': 'TellThemStudio-Webhooks/1' },
+        headers: { ...headers, 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(body)), 'user-agent': 'SignalsPodcastCreator-Webhooks/1' },
         agent: false,
         lookup: guardedLookup(opts.allowPrivate) as any,
         timeout: opts.timeoutMs,
@@ -214,7 +214,7 @@ export async function emitEvent(ctx: CatalogContext, creatorId: string, event: W
 }
 
 export async function sendTestPing(ctx: CatalogContext, endpoint: StoredWebhook): Promise<string> {
-  return enqueueDelivery(ctx, endpoint, 'ping', { message: 'Tell Them Studio webhook test' });
+  return enqueueDelivery(ctx, endpoint, 'ping', { message: 'Signals Podcast Creator webhook test' });
 }
 
 /** Minimal, public-safe projection included in creation events. */
@@ -272,10 +272,10 @@ export function registerWebhookHandlers(ctx: CatalogContext): void {
       const res = await postJson(
         endpoint.url,
         {
-          'x-tellthem-event': String(p.event),
-          'x-tellthem-delivery': p.deliveryId,
-          'x-tellthem-timestamp': timestamp,
-          'x-tellthem-signature': signPayload(secret, timestamp, body),
+          'x-signals-event': String(p.event),
+          'x-signals-delivery': p.deliveryId,
+          'x-signals-timestamp': timestamp,
+          'x-signals-signature': signPayload(secret, timestamp, body),
         },
         body,
         { allowPrivate: ctx.distribution.allowPrivateWebhookTargets, timeoutMs: ctx.distribution.webhookTimeoutMs }

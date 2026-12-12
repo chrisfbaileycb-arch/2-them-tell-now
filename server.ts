@@ -112,7 +112,7 @@ const apiLimiter = rateLimit({
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
   message: {
-    error: 'Too many requests to Tell Them Studio API. Please slow down and try again later.',
+    error: 'Too many requests to Signals Podcast Creator API. Please slow down and try again later.',
     code: 'rate_limited',
   },
 });
@@ -320,7 +320,7 @@ async function synthesizeStudioFallbackTrack(
   let stockLyrics = false;
   if (!lyricsText) {
     stockLyrics = true;
-    lyricsText = `[Verse 1]\nTurn the studio lights up high tonight\nEvery chord and rhythm catching flight\n\n[Chorus]\nTell them we are ready for the stage\nWriting every note upon the page\nSing it out together, loud and clear\nThe sound we have been waiting for is here`;
+    lyricsText = `[Verse 1]\nTurn the studio lights up high tonight\nEvery chord and rhythm catching flight\n\n[Chorus]\nSend the signal, we are ready for the stage\nWriting every note upon the page\nSing it out together, loud and clear\nThe sound we have been waiting for is here`;
   }
 
   const rawText = `${lyricsText}\n\nMetadata: ${genre} · Built-in studio sketch (placeholder)`;
@@ -543,7 +543,7 @@ app.post('/api/generate-podcast', aiOriginGuard, aiGenerationLimiter, async (req
   if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
     return res.status(400).json({ error: 'A JSON object body is required.', code: 'invalid_body' });
   }
-  const st = sanitizeText(req.body.showTitle, 200, 'Tell Them Weekly');
+  const st = sanitizeText(req.body.showTitle, 200, 'Signals Weekly');
   const et = sanitizeText(req.body.episodeTopic, 1000, 'Creative Studio Stories');
   const ha = sanitizeText(req.body.hostAName, 80, 'Alex');
   const hav = sanitizeText(req.body.hostAVoice, 40, 'Puck');
@@ -580,7 +580,7 @@ Target Episode Duration: ${targetMinutes} minutes (strictly within the 5 to 10 m
 Host 1: ${hostAName} (Enthusiastic, warm lead host)
 Host 2: ${hostBName} (Insightful, witty co-host)
 
-Follow strict community guidelines: respectful, uplifting, zero profanity, no trademark infringement, and include a brief transparency note at the outro that this show was crafted with Tell Them Studio AI tools.
+Follow strict community guidelines: respectful, uplifting, zero profanity, no trademark infringement, and include a brief transparency note at the outro that this show was crafted with Signals Podcast Creator AI tools.
 Return JSON with:
 - episodeTitle: catchy title
 - showNotes: 2-3 sentence summary for Spotify, YouTube, and Amazon Music
@@ -639,7 +639,7 @@ Return JSON with:
         scriptLines: [
           { speaker: hostAName, text: `Welcome back to ${showTitle}! Today we are diving into ${episodeTopic}.` },
           { speaker: hostBName, text: `It is such a great topic, and there are so many creative angles to explore today.` },
-          { speaker: hostAName, text: `Thanks for tuning in to this Tell Them Studio session!` },
+          { speaker: hostAName, text: `Thanks for tuning in to this Signals Podcast Creator session!` },
         ],
       };
     }
@@ -936,11 +936,11 @@ async function startServer() {
   app.use(createNotFoundHandler(renderer));
 
   const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Tell Them Studio server listening on 0.0.0.0:${PORT} (${process.env.NODE_ENV || 'development'} mode)`);
+    console.log(`Signals Podcast Creator server listening on 0.0.0.0:${PORT} (${process.env.NODE_ENV || 'development'} mode)`);
   });
 
   const shutdown = (signal: string) => {
-    console.log(`Received ${signal}. Shutting down Tell Them Studio gracefully...`);
+    console.log(`Received ${signal}. Shutting down Signals Podcast Creator gracefully...`);
     server.close(() => {
       console.log('HTTP server closed.');
       process.exit(0);

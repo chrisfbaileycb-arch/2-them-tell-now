@@ -3,8 +3,8 @@ import { createUniqueSongArtworkSvg } from '../../constants';
 import { createStudioPreviewWavUrl } from './audioUtils';
 import type { PublicCreation } from '../types/community';
 
-export const COMMUNITY_FEED_STORAGE_KEY = 'tell-them-community-feed';
-const IDB_NAME = 'tell-them-community-audio';
+export const COMMUNITY_FEED_STORAGE_KEY = 'signals-community-feed';
+const IDB_NAME = 'signals-community-audio';
 const IDB_STORE = 'audio_blobs';
 
 function openAudioDb(): Promise<IDBDatabase> {
@@ -345,7 +345,7 @@ export async function createCommunityFeedItemFromResult(
 // unreachable (and nothing was cached) or genuinely empty.
 // ---------------------------------------------------------------------------
 
-export const CATALOG_CACHE_STORAGE_KEY = 'tell-them-catalog-cache';
+export const CATALOG_CACHE_STORAGE_KEY = 'signals-catalog-cache';
 
 export function mapPublicCreationToFeedItem(c: PublicCreation): CommunityFeedItem {
   const type: 'music' | 'podcast' = c.kind === 'podcast' ? 'podcast' : 'music';

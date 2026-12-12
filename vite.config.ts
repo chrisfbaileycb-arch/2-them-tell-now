@@ -10,7 +10,7 @@ import { expandSitePartials } from './src/site/partials';
  */
 function sitePartials(): Plugin {
   return {
-    name: 'tell-them-site-partials',
+    name: 'signals-site-partials',
     transformIndexHtml: {
       order: 'pre',
       handler: (html, ctx) => expandSitePartials(html, ctx.path),
@@ -43,8 +43,8 @@ export default defineConfig(() => {
           ],
           manifest: {
             id: '/',
-            name: 'Tell Them Studio',
-            short_name: 'Tell Them',
+            name: 'Signals Podcast Creator',
+            short_name: 'Signals',
             description:
               'A trend-setting social creation studio for building custom radio stations, multi-singer band tracks, scheduled mini-podcasts, craft commercials, and seasonal holiday hits.',
             theme_color: '#0d1422',

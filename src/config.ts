@@ -1,5 +1,5 @@
 /**
- * Configuration Module for Tell Them Studio
+ * Configuration Module for Signals Podcast Creator
  */
 import { MODELS } from './config/models';
 

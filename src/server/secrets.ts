@@ -7,7 +7,7 @@ import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:cr
  * expose them. Never import this from client code.
  */
 
-const keyFor = (master: Buffer) => Buffer.from(hkdfSync('sha256', master, Buffer.alloc(0), 'tell-them/sealed-secrets/v1', 32));
+const keyFor = (master: Buffer) => Buffer.from(hkdfSync('sha256', master, Buffer.alloc(0), 'signals/sealed-secrets/v1', 32));
 
 export function sealSecret(master: Buffer, plaintext: string): string {
   const iv = randomBytes(12);

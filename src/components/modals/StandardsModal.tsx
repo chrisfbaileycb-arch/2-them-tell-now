@@ -21,7 +21,7 @@ export const StandardsModal: React.FC<StandardsModalProps> = ({ isOpen, onClose 
         <div className="flex items-start justify-between gap-4">
           <div>
             <h3 className="text-2xl font-extrabold text-gray-900">
-              Tell Them Studio Charter: Artist Respect, Safety & Standards
+              Signals Podcast Creator Charter: Artist Respect, Safety & Standards
             </h3>
             <p className="text-xs text-gray-500 mt-1">
               Built for joyful creation, honest labeling, and community kindness.

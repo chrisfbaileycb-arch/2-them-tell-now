@@ -23,7 +23,7 @@ if (navToggle && siteNav) {
 // ---------------------------------------------------------------- hero: idea composer
 // The studio keeps its drafts in localStorage under this prefix (see src/hooks/useDraft.ts), so
 // an idea typed here is waiting in the studio's brief when the visitor arrives.
-const DRAFT_PREFIX = 'tell-them-draft-v1:';
+const DRAFT_PREFIX = 'signals-draft-v1:';
 
 function handIdeaToStudio(idea: string): void {
   try {

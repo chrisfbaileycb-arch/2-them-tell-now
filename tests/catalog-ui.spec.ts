@@ -116,7 +116,7 @@ test.describe('catalog UI and fallback modes', () => {
 
   test('a creator with their own handle is connected and generated tracks sync to the catalog', async ({ page }) => {
     const handle = uniqueHandle();
-    await page.addInitScript((h) => localStorage.setItem('tell-them-handle', h), handle);
+    await page.addInitScript((h) => localStorage.setItem('signals-handle', h), handle);
     const { encodeWav } = await import('../src/utils/creativeAudio');
     const audio = Buffer.from(await encodeWav([new Float32Array(16000)], 16000).arrayBuffer()).toString('base64');
     await page.route('**/api/generate-music', (route) =>
@@ -155,7 +155,7 @@ test.describe('catalog UI and fallback modes', () => {
 
   test('publishing from the studio with a claimed handle promotes the item to the live catalog', async ({ page }) => {
     const handle = uniqueHandle();
-    await page.addInitScript((h) => localStorage.setItem('tell-them-handle', h), handle);
+    await page.addInitScript((h) => localStorage.setItem('signals-handle', h), handle);
     const { encodeWav } = await import('../src/utils/creativeAudio');
     const audio = Buffer.from(await encodeWav([new Float32Array(16000)], 16000).arrayBuffer()).toString('base64');
     await page.route('**/api/generate-music', (route) =>

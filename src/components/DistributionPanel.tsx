@@ -457,7 +457,7 @@ function WebhooksSection({
     <div className="space-y-4" data-testid="webhooks-section">
       <h3>Webhooks</h3>
       <p className="cw-note">
-        Studio will POST signed JSON (<code>X-TellThem-Signature</code>) to your HTTPS endpoint when a creation or
+        Studio will POST signed JSON (<code>X-Signals-Signature</code>) to your HTTPS endpoint when a creation or
         episode is published, unpublished or revoked. Failed deliveries retry with backoff.
       </p>
       <form aria-label="Add a webhook" onSubmit={create} className="cw-row">

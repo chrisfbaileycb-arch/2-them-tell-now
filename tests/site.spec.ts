@@ -75,7 +75,7 @@ test.describe('public site', () => {
     expect(html).toContain(`<meta property="og:image" content="${ORIGIN}/images/og-default.jpg">`);
     expect(html).toContain('<meta name="twitter:card" content="summary_large_image">');
     // The message is in the HTML itself, not painted in by a script.
-    expect(html).toMatch(/<h1><em>Tell them<\/em> in a song\.<\/h1>/);
+    expect(html).toMatch(/<h1><em>Signals<\/em> Podcast Creator\.<\/h1>/);
 
     const image = await request.get('/images/og-default.jpg');
     expect(image.status()).toBe(200);
@@ -83,7 +83,7 @@ test.describe('public site', () => {
     expect((await request.get('/favicon.svg')).status()).toBe(200);
 
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tell them in a song.');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Signals Podcast Creator.');
     await expect(page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Open the studio' })).toHaveAttribute('href', '/studio');
     await expect(page.locator('.plan-mini')).toHaveCount(4);
     await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Terms of use' })).toHaveAttribute('href', '/terms');
@@ -91,7 +91,7 @@ test.describe('public site', () => {
 
   test('an idea typed on the landing page is waiting in the studio', async ({ page }) => {
     await page.goto('/');
-    await page.getByLabel('What do you want to tell them?').fill('A lullaby for Grandpa Joe, who taught me to fish');
+    await page.getByLabel('What do you want to create?').fill('A lullaby for Grandpa Joe, who taught me to fish');
     await page.getByRole('button', { name: 'Start my song' }).click();
     await expect(page).toHaveURL(/\/studio#bands$/);
     await expect(page.getByLabel('Creative brief')).toHaveValue('A lullaby for Grandpa Joe, who taught me to fish');

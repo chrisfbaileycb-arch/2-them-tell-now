@@ -2,9 +2,9 @@
  * Single source of truth for the active creator handle outside React state, so the
  * library provider (mounted above the studio) and the studio hook stay in agreement.
  */
-export const HANDLE_STORAGE_KEY = 'tell-them-handle';
+export const HANDLE_STORAGE_KEY = 'signals-handle';
 export const DEFAULT_CREATOR_HANDLE = '@studio_voyager';
-const HANDLE_EVENT = 'tell-them-handle-changed';
+const HANDLE_EVENT = 'signals-handle-changed';
 
 export function readCreatorHandle(): string {
   try {

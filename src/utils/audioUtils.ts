@@ -109,7 +109,7 @@ export const createStudioPreviewWavUrl = (style: 'rock' | 'disco' = 'rock'): str
 };
 
 /**
- * Checks community praise, comments, and prompts against Tell Them Studio's
+ * Checks community praise, comments, and prompts against Signals Podcast Creator's
  * Kindness-First, Family-Safe (PG), and Royalty/Trademark Respect standards.
  * The implementation lives in a DOM-free module so server moderation shares it.
  */

@@ -1,7 +1,7 @@
-# Tell Them Studio Design Document
+# Signals Podcast Creator Design Document
 
 ## Overview
-Tell Them Studio is a consumer-grade creative audio production suite powered by Google GenAI models. It empowers creators to compose full songs and jingles, generate multi-host mini-podcasts with natural dual-speaker dialogue, craft radio/broadcast commercials, build local playlists and radio syndication packages, and publish to an interactive community showcase.
+Signals Podcast Creator is a consumer-grade creative audio production suite powered by Google GenAI models. It empowers creators to compose full songs and jingles, generate multi-host mini-podcasts with natural dual-speaker dialogue, craft radio/broadcast commercials, build local playlists and radio syndication packages, and publish to an interactive community showcase.
 
 ## Core Workspaces & Capabilities
 

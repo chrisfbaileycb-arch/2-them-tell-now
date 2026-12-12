@@ -66,7 +66,7 @@ export function safeHttpUrl(raw?: string | null, fallback = '#'): string {
 export function resolveApiBase(prop?: string): string {
   if (prop) return sanitizeApiBase(prop);
   if (typeof window !== 'undefined') {
-    const custom = (window as unknown as { __TELL_THEM_API_BASE__?: string }).__TELL_THEM_API_BASE__;
+    const custom = (window as unknown as { __SIGNALS_API_BASE__?: string }).__SIGNALS_API_BASE__;
     if (custom) return sanitizeApiBase(custom);
     const query = new URLSearchParams(window.location.search).get('apiBase');
     if (query) return sanitizeApiBase(query);
@@ -119,8 +119,8 @@ export async function shareTrackWithFallback(
   const url = buildTrackShareUrl(apiBase, item.id);
   const kindLabel = item.kind === 'podcast' ? 'podcast episode' : 'song';
   const shareData: ShareData = {
-    title: `${item.title} by ${item.creatorHandle} · Tell Them Studio`,
-    text: `Listen to "${item.title}" (${item.genre} ${kindLabel}) by ${item.creatorHandle} on Tell Them Studio.`,
+    title: `${item.title} by ${item.creatorHandle} · Signals Podcast Creator`,
+    text: `Listen to "${item.title}" (${item.genre} ${kindLabel}) by ${item.creatorHandle} on Signals Podcast Creator.`,
     url,
   };
 
@@ -304,7 +304,7 @@ export const ShowcaseApp: React.FC<ShowcaseAppProps> = ({ apiBase: propBase }) =
             </div>
             <div>
               <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-                <span>Tell Them Studio</span>
+                <span>Signals Podcast Creator</span>
                 <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
                   Showcase
                 </span>
@@ -481,7 +481,7 @@ export const ShowcaseApp: React.FC<ShowcaseAppProps> = ({ apiBase: propBase }) =
               <div data-testid="showcase-empty" className="py-16 text-center text-slate-500 space-y-2">
                 <Disc3 className="w-10 h-10 mx-auto text-slate-600" />
                 <p className="text-sm font-medium">No published {tab === 'podcasts' ? 'podcasts' : 'music tracks'} found.</p>
-                <p className="text-xs">Publish creations in Tell Them Studio to feature them in the public showcase.</p>
+                <p className="text-xs">Publish creations in Signals Podcast Creator to feature them in the public showcase.</p>
               </div>
             ) : (
               <div data-testid="showcase-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -608,7 +608,7 @@ const ShowcaseCard: React.FC<ShowcaseCardProps> = ({ item, apiBase, isActive, is
   const [praiseMessage, setPraiseMessage] = useState('');
   const [handle, setHandle] = useState<string>(() => {
     try {
-      return localStorage.getItem('tell-them-handle') || `@listener_${Math.random().toString(36).slice(2, 6)}`;
+      return localStorage.getItem('signals-handle') || `@listener_${Math.random().toString(36).slice(2, 6)}`;
     } catch {
       return '@listener';
     }

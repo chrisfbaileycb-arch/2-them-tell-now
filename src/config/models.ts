@@ -1,5 +1,5 @@
 /**
- * Centralized Model Registry for Tell Them Studio
+ * Centralized Model Registry for Signals Podcast Creator
  *
  * Defines canonical Gemini and Lyria model identifiers and their fallback chains.
  */

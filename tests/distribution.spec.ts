@@ -373,11 +373,11 @@ test.describe('distribution: feeds, scheduling, webhooks, praise', () => {
     expect(ping.status()).toBe(202);
     await expect.poll(() => hook.received.length, { timeout: 10000 }).toBe(1);
     const req = hook.received[0];
-    expect(req.headers['x-tellthem-event']).toBe('ping');
-    const ts = String(req.headers['x-tellthem-timestamp']);
+    expect(req.headers['x-signals-event']).toBe('ping');
+    const ts = String(req.headers['x-signals-timestamp']);
     expect(Math.abs(Date.now() / 1000 - Number(ts))).toBeLessThan(60);
-    expect(req.headers['x-tellthem-signature']).toBe(signPayload(secret, ts, req.body));
-    expect(JSON.parse(req.body).id).toBe(req.headers['x-tellthem-delivery']);
+    expect(req.headers['x-signals-signature']).toBe(signPayload(secret, ts, req.body));
+    expect(JSON.parse(req.body).id).toBe(req.headers['x-signals-delivery']);
 
     // A real event: publishing fires creation.published (but not unsubscribed events).
     const item = await owner.createPodcast('Evented');
@@ -466,8 +466,8 @@ test.describe('distribution: feeds, scheduling, webhooks, praise', () => {
       return visitor.post(`/api/inbound/praise/${source.id}`, {
         headers: {
           'content-type': 'application/json',
-          'x-tellthem-timestamp': ts,
-          'x-tellthem-signature': signPayload(opts.secret ?? secret, ts, opts.tamper ? body + ' ' : body),
+          'x-signals-timestamp': ts,
+          'x-signals-signature': signPayload(opts.secret ?? secret, ts, opts.tamper ? body + ' ' : body),
         },
         data: body,
       });

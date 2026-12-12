@@ -93,7 +93,7 @@ test.describe('governance UI: attribution, reporting, consent', () => {
   test('a creator can withdraw consent from My Library and undo it during the grace period', async ({ page }) => {
     page.on('dialog', (d) => void d.accept());
     const handle = uniqueHandle();
-    await page.addInitScript((h) => localStorage.setItem('tell-them-handle', h), handle);
+    await page.addInitScript((h) => localStorage.setItem('signals-handle', h), handle);
     const { encodeWav } = await import('../src/utils/creativeAudio');
     const samples = new Float32Array(16000).map(() => Math.random() * 0.2 - 0.1);
     const audio = Buffer.from(await encodeWav([samples], 16000).arrayBuffer()).toString('base64');

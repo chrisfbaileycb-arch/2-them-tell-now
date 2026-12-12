@@ -33,7 +33,7 @@ export const checkUnkindLanguage = (text: string): SafetyVerdict => {
       return {
         valid: false,
         reason:
-          'Tell Them Studio is a 100% supportive, kindness-first creation community. Put-downs and negative remarks are not permitted.',
+          'Signals Podcast Creator is a 100% supportive, kindness-first creation community. Put-downs and negative remarks are not permitted.',
         suggestion:
           'Try sharing constructive encouragement, a question about their arrangement, or a specific musical compliment!',
       };
@@ -55,7 +55,7 @@ export const checkPersonalContact = (text: string): SafetyVerdict => {
 };
 
 /**
- * Checks community praise, comments, and prompts against Tell Them Studio's
+ * Checks community praise, comments, and prompts against Signals Podcast Creator's
  * Kindness-First, Family-Safe (PG), and Royalty/Trademark Respect standards.
  */
 export const validateKindnessAndSafety = (text: string): SafetyVerdict => {

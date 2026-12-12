@@ -1,4 +1,4 @@
-# Tell Them Studio visual QA
+# Signals Podcast Creator visual QA
 
 final result: passed
 

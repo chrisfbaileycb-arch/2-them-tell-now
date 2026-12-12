@@ -97,7 +97,7 @@ export const RESERVED_HANDLES = new Set([
   '@glam_shred_88',
   '@velvet_groove_fm',
   '@melody_maker_88',
-  '@tell_them_studio',
+  '@signals_podcast_creator',
   '@admin',
   '@moderator',
   '@support',

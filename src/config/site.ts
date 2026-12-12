@@ -5,8 +5,8 @@
  * (vite.config.ts) as well as by the server.
  */
 export const SITE = {
-  name: 'Tell Them Studio',
-  tagline: 'Tell them in a song.',
+  name: 'Signals Podcast Creator',
+  tagline: 'Your signal, loud and clear.',
   description:
     'Turn a few words about someone or something you love into an original song, a two-host podcast or a radio spot. Clearly labeled as AI-made, and yours to share.',
   /** Shown as the og:image of every page that has no artwork of its own. */

@@ -1,26 +1,26 @@
-# Tell Them Studio (`tell-them-studio` v1.0.0)
+# Signals Podcast Creator (`signals-podcast-creator` v1.0.0)
 
 **Commercial-Grade Generative Audio Production, Multi-Host Podcast Syndication & Music Creation SaaS**
 
-Tell Them Studio is a multi-tenant generative audio production platform and public distribution network powered by **Google Gemini** and **Lyria**. Designed for zero-local-dependency cloud deployment, the platform unifies full-band music composition, multi-speaker podcast production, broadcast commercial spots, custom radio stations, and an isolated public showcase (`Told Them`) with automated RSS 2.0 / iTunes podcast syndication and HMAC-signed webhooks.
+Signals Podcast Creator is a multi-tenant generative audio production platform and public distribution network powered by **Google Gemini** and **Lyria**. Designed for zero-local-dependency cloud deployment, the platform unifies multi-speaker podcast production, full-band music composition, broadcast commercial spots, custom radio stations, and an isolated public showcase with automated RSS 2.0 / iTunes podcast syndication and HMAC-signed webhooks.
 
 ---
 
 ## 1. Product Overview & Mission
 
-Tell Them Studio empowers independent creators, bands, podcasters, and brands to compose, master, govern, and syndicate original audio from a single studio interface:
+Signals Podcast Creator empowers independent creators, podcasters, bands, and brands to compose, master, govern, and syndicate original audio from a single studio interface:
 
 - **Generative Music Studio (`#bands`)**: Full-length arrangements (up to 3:50) and 0:30 hooks powered by Lyria (`lyria-3-pro-preview` / `lyria-3-clip-preview`) with deterministic studio synthesizer fallback, multi-singer vocal modes (Lead, Duet, Choir, Rap, Instrumental), custom genre blending, and AI-generated editorial album artwork.
 - **Multi-Host Podcast Studio (`#podcasts`)**: Structured 5–10 minute conversational episodes with chapter markers, show notes, and multi-speaker Gemini TTS synthesis (`Puck`, `Kore`, `Fenrir`, `Aoede`, `Charon`).
 - **Broadcast Commercials (`#commercials`) & Seasonal Hits (`#holidays`)**: Truth-in-advertising compliant 15s/30s/60s radio spots with three-act visual storyboards and family-safe voiceovers.
 - **Custom Radio Stations (`#stations`) & Creative Assistant (`#creative`)**: Interactive lyric design, sound discovery, offline Web Audio stem/mashup mixing, and real-time Canvas/Web Audio spectrum video export (`.webm`).
-- **Told Them Public Showcase (`/showcase` & `#listen`)**: Dedicated public listening room and standalone bundle (`showcase.html`) featuring verified creator handles, remix lineage attribution, community praise badges, and iTunes-compliant podcast RSS feeds.
+- **Signals Public Showcase (`/showcase` & `#listen`)**: Dedicated public listening room and standalone bundle (`showcase.html`) featuring verified creator handles, remix lineage attribution, community praise badges, and iTunes-compliant podcast RSS feeds.
 
 ---
 
 ## 2. Architecture & System Topology
 
-Tell Them Studio runs as a unified, single-port Express 5 + Vite React 19 service (`server.ts`) that enforces strict server-side credential isolation (`GEMINI_API_KEY` never leaves the server) while serving the public site (landing, pricing, legal and per-track share pages), the studio app at `/studio` (`studio.html`) and the standalone public showcase (`showcase.html`).
+Signals Podcast Creator runs as a unified, single-port Express 5 + Vite React 19 service (`server.ts`) that enforces strict server-side credential isolation (`GEMINI_API_KEY` never leaves the server) while serving the public site (landing, pricing, legal and per-track share pages), the studio app at `/studio` (`studio.html`) and the standalone public showcase (`showcase.html`).
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
@@ -62,19 +62,19 @@ Tell Them Studio runs as a unified, single-port Express 5 + Vite React 19 servic
 
 ## 3. Environment & Cloud Deployment
 
-Tell Them Studio is engineered for **zero-local assumptions** and deploys directly to **Google Cloud Run**, **Render**, **Railway**, or any OCI-compliant container platform using the included multi-stage `Dockerfile`.
+Signals Podcast Creator is engineered for **zero-local assumptions** and deploys directly to **Google Cloud Run**, **Render**, **Railway**, or any OCI-compliant container platform using the included multi-stage `Dockerfile`.
 
 ### 1-Click / Container Cloud Deployment
 
 1. **Build & Run with Docker (Cloud Run / Railway / Render):**
    ```bash
-   docker build -t tell-them-studio:latest .
+   docker build -t signals-podcast-creator:latest .
    docker run -p 8080:8080 \
      -e NODE_ENV=production \
      -e PORT=8080 \
      -e GEMINI_API_KEY="your-gemini-api-key" \
      -e SESSION_SECRET="your-32-character-minimum-session-secret" \
-     tell-them-studio:latest
+     signals-podcast-creator:latest
    ```
 
 2. **Direct Node.js Cloud Service Deployment:**
@@ -139,7 +139,7 @@ The marketing and legal pages are static HTML (`index.html`, `pricing.html`, ...
 - **Podcast Syndication, Scheduling & Webhooks**:
   - Generates iTunes-compliant RSS 2.0 feeds (`/feeds/:slug.xml`) with `ETag` and `Last-Modified` conditional GET caching and byte-range audio streaming (`206 Partial Content`).
   - Timezone-aware weekly show scheduler (`schedule.ts`) and background job worker (`JobQueue.ts`, `worker.ts`) that automatically publishes due episodes.
-  - Outbound HMAC-SHA256 signed webhooks (`X-TellThem-Signature`) with exponential backoff retries and dead-letter inspection, plus replay-protected inbound praise webhooks (`/api/inbound/praise/:sourceId`).
+  - Outbound HMAC-SHA256 signed webhooks (`X-Signals-Signature`) with exponential backoff retries and dead-letter inspection, plus replay-protected inbound praise webhooks (`/api/inbound/praise/:sourceId`).
 - **Dual-Mode Auto-Migrating Catalog Storage**:
   - `PostgresCatalogRepository` automatically runs `CREATE TABLE IF NOT EXISTS` migrations on startup—zero manual CLI migration steps required.
   - Automatically and gracefully falls back to `FileCatalogRepository` (or volatile memory storage) if `DATABASE_URL` is omitted or unreachable.
@@ -148,7 +148,7 @@ The marketing and legal pages are static HTML (`index.html`, `pricing.html`, ...
 
 ## 6. Verification & QA Status
 
-Tell Them Studio is verified by **12 automated Playwright specification files**. Test runs force an empty AI provider key, so they never spend money and always exercise the placeholder path:
+Signals Podcast Creator is verified by **12 automated Playwright specification files**. Test runs force an empty AI provider key, so they never spend money and always exercise the placeholder path:
 
 1. `tests/music-studio.spec.ts` — Genre selection, custom blends, vocal arrangements, waveform playback, cover art themes, and persistent community player controls.
 2. `tests/workflows.spec.ts` — Cross-tab draft persistence, creative assistant lyric handoff, manual upload acknowledgement, and mobile viewport responsiveness.

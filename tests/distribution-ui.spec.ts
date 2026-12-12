@@ -45,7 +45,7 @@ test.describe('distribution UI: feeds, schedule and webhooks', () => {
     const suffix = Math.random().toString(36).slice(2, 6);
     const episodeTitle = `Feed Episode ${suffix}`;
     const showTitle = `Studio Weekly ${suffix}`;
-    await page.addInitScript((h) => localStorage.setItem('tell-them-handle', h), handle);
+    await page.addInitScript((h) => localStorage.setItem('signals-handle', h), handle);
 
     await page.goto('/studio');
     await expect(page.getByTestId('catalog-status')).toHaveAttribute('data-catalog-status', 'online');

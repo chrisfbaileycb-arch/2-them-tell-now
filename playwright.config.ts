@@ -8,7 +8,7 @@ import path from "node:path";
 
 // The npm-distributed test browser includes its own Linux libraries. No browser
 // download or operating-system package installation is needed in the sandbox.
-const libRoot = path.join(tmpdir(), "tell-them-chromium-libs");
+const libRoot = path.join(tmpdir(), "signals-chromium-libs");
 if (
   process.platform === "linux" &&
   !existsSync(path.join(libRoot, "lib/libnspr4.so"))
@@ -22,7 +22,7 @@ if (
   });
 }
 // Extract without archive ownership changes: container filesystems may reject chown.
-const browserRoot = path.join(tmpdir(), "tell-them-test-browser");
+const browserRoot = path.join(tmpdir(), "signals-test-browser");
 const browserExecutable = process.env.CHROMIUM_EXECUTABLE_PATH || path.join(browserRoot, "chromium");
 if (!process.env.CHROMIUM_EXECUTABLE_PATH) {
   mkdirSync(browserRoot, { recursive: true });

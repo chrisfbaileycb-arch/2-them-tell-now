@@ -673,8 +673,8 @@ export function registerDistributionRoutes(router: Router, h: GovernanceRouteHel
   const toPublicPraise = (p: Praise): PublicPraise => ({ id: p.id, handle: p.handle, badge: p.badge, message: p.message, createdAt: p.createdAt, source: p.source });
 
   /**
-   * Signed server-to-server webhook: `X-TellThem-Signature: sha256=HMAC(secret, "<ts>.<raw body>")`
-   * plus `X-TellThem-Timestamp` (unix seconds, +-5 min) so captured requests cannot be replayed
+   * Signed server-to-server webhook: `X-Signals-Signature: sha256=HMAC(secret, "<ts>.<raw body>")`
+   * plus `X-Signals-Timestamp` (unix seconds, +-5 min) so captured requests cannot be replayed
    * later. Re-delivery of the same `externalId` is a harmless no-op.
    */
   router.post('/api/inbound/praise/:sourceId', withCatalog, inboundLimiter, async (req, res, next) => {
@@ -682,8 +682,8 @@ export function registerDistributionRoutes(router: Router, h: GovernanceRouteHel
       const { ctx } = locals(res);
       const source = await ctx.repo.getDoc<StoredSource>(INBOUND_SOURCES, String(req.params.sourceId));
       const raw = (req as Request & { rawBody?: Buffer }).rawBody;
-      const sig = req.headers['x-tellthem-signature'];
-      const ts = String(req.headers['x-tellthem-timestamp'] ?? '');
+      const sig = req.headers['x-signals-signature'];
+      const ts = String(req.headers['x-signals-timestamp'] ?? '');
       // Unknown source and bad signature are indistinguishable.
       const reject = () => apiError(res, 401, 'invalid_signature', 'The signature or timestamp is not valid.');
       if (!source || !raw || typeof sig !== 'string' || !/^\d{9,12}$/.test(ts)) return reject();
