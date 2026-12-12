@@ -1,0 +1,56 @@
+@import "tailwindcss";
+@config "./tailwind.config.js";
+
+button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+
+@keyframes praise-heartbeat {
+  0%, 100% {
+    transform: scale(1);
+  }
+  16% {
+    transform: scale(1.09);
+  }
+  32% {
+    transform: scale(0.97);
+  }
+  48% {
+    transform: scale(1.06);
+  }
+  68% {
+    transform: scale(1);
+  }
+}
+
+@keyframes praise-heart-icon {
+  0%, 100% {
+    transform: scale(1);
+  }
+  16% {
+    transform: scale(1.32);
+  }
+  32% {
+    transform: scale(0.92);
+  }
+  48% {
+    transform: scale(1.22);
+  }
+  68% {
+    transform: scale(1);
+  }
+}
+
+.animate-praise-heartbeat {
+  animation: praise-heartbeat 0.85s cubic-bezier(0.22, 1, 0.36, 1) 2;
+}
+
+.animate-praise-heart-icon {
+  animation: praise-heart-icon 0.85s cubic-bezier(0.22, 1, 0.36, 1) 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-praise-heartbeat,
+  .animate-praise-heart-icon {
+    animation: none;
+  }
+}
+
